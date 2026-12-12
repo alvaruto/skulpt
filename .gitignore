@@ -47,3 +47,5 @@ yarn-error.*
 /assets/exercises/
 
 .idea/
+# TrueLift backups hold personal training and health data.
+copia_truelift_*.json
