@@ -42,6 +42,7 @@ import { reportError } from '@/services/error-reporting';
 import { requestStoreReviewIfAvailable } from '@/services/store-review';
 import { useAnalytics } from '@/hooks/use-analytics';
 import { exportWorkoutsCsv, importHevyCsv } from '@/crud/hevy';
+import { importTrueLiftBackup } from '@/crud/truelift';
 
 const styles = StyleSheet.create((theme, rt) => ({
     container: {
@@ -124,7 +125,7 @@ const SettingsScreen = () => {
     const { track } = useAnalytics();
 
     const [isMailAvailable, setIsMailAvailable] = useState(false);
-    const [busy, setBusy] = useState<'import' | 'export' | null>(null);
+    const [busy, setBusy] = useState<'import' | 'importTrueLift' | 'export' | null>(null);
     const queryClient = useQueryClient();
 
     useEffect(() => {
@@ -290,6 +291,56 @@ const SettingsScreen = () => {
         }
     };
 
+    const handleImportTrueLift = async () => {
+        if (busy) return;
+        const key = 'settings.data.items.importTrueLift';
+        try {
+            const picked = await File.pickFileAsync({
+                mimeTypes: ['application/json', 'text/plain', '*/*'],
+            });
+            if (picked.canceled) return;
+            setBusy('importTrueLift');
+            const text = await picked.result.text();
+            const report = await importTrueLiftBackup(text);
+            const nothingAdded =
+                report.workouts +
+                    report.measurements +
+                    report.routines +
+                    report.exercisesCreated ===
+                0;
+            if (nothingAdded) {
+                appAlert(
+                    t(`${key}.noneTitle`, { ns: 'screens' }),
+                    t(`${key}.noneDescription`, { ns: 'screens' }),
+                );
+            } else {
+                appAlert(
+                    t(`${key}.doneTitle`, { ns: 'screens' }),
+                    t(`${key}.doneDescription`, {
+                        ns: 'screens',
+                        workouts: report.workouts,
+                        sets: report.sets,
+                        measurements: report.measurements,
+                        routines: report.routines,
+                        created: report.exercisesCreated,
+                        reused: report.exercisesReused,
+                        skipped: report.skipped,
+                    }),
+                );
+            }
+        } catch (error) {
+            reportError(error, 'Failed to import TrueLift backup:');
+            appAlert(
+                t(`${key}.errorTitle`, { ns: 'screens' }),
+                t(`${key}.errorDescription`, { ns: 'screens' }),
+            );
+        } finally {
+            // Also after an error: workouts are saved before the routines.
+            queryClient.invalidateQueries();
+            setBusy(null);
+        }
+    };
+
     const handleExport = async () => {
         if (busy) return;
         setBusy('export');
@@ -329,6 +380,12 @@ const SettingsScreen = () => {
             icon: Download,
             title: t('settings.data.items.importHevy.title', { ns: 'screens' }),
             onPress: handleImportHevy,
+        },
+        {
+            key: 'importTrueLift',
+            icon: Download,
+            title: t('settings.data.items.importTrueLift.title', { ns: 'screens' }),
+            onPress: handleImportTrueLift,
         },
         {
             key: 'export',
