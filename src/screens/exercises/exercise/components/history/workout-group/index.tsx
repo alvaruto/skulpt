@@ -39,6 +39,12 @@ const styles = StyleSheet.create((theme, rt) => ({
         fontSize: theme.fontSize.lg.fontSize,
         fontWeight: theme.fontWeight.bold.fontWeight,
     },
+    note: {
+        paddingTop: theme.space(2),
+        fontSize: theme.fontSize.sm.fontSize,
+        lineHeight: theme.fontSize.sm.lineHeight,
+        opacity: 0.75,
+    },
     setsContainer: {
         gap: 0,
     },
@@ -48,6 +54,8 @@ interface WorkoutGroupProps {
     workout: WorkoutSelect;
     sets: ExerciseSetSelect[];
     exercise: ExerciseSelect;
+    /** Note written about the exercise in that workout. */
+    note?: string | null;
 }
 
 const formatWorkoutDate = (workout: WorkoutSelect): string => {
@@ -55,7 +63,7 @@ const formatWorkoutDate = (workout: WorkoutSelect): string => {
     return dayjs(date).format('LL');
 };
 
-export const WorkoutGroup: FC<WorkoutGroupProps> = ({ workout, sets, exercise }) => {
+export const WorkoutGroup: FC<WorkoutGroupProps> = ({ workout, sets, exercise, note }) => {
     const { theme } = useUnistyles();
 
     const handlePress = () => {
@@ -74,6 +82,7 @@ export const WorkoutGroup: FC<WorkoutGroupProps> = ({ workout, sets, exercise })
                 </Pressable>
             </HStack>
             <Box style={styles.headerDivider} />
+            {!!note?.trim() && <Text style={styles.note}>{note.trim()}</Text>}
             <VStack style={styles.setsContainer}>
                 {sets.map((set) => (
                     <SetItem key={set.id} set={set} exercise={exercise} />

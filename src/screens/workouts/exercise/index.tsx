@@ -37,6 +37,7 @@ import { finalizeRestNow, startNextSetOrExercise } from '@/services/set-transiti
 import { resolveRestTime } from '@/stores/rest-settings';
 import { useTranslation } from 'react-i18next';
 import { ExerciseNotes } from '@/components/layout/exercise-notes';
+import { SessionNote } from '@/components/layout/session-note';
 import { Keypad, KEYPAD_HEIGHT } from '@/components/overlays/keypad';
 import {
     KeypadTarget,
@@ -463,6 +464,7 @@ const WorkoutExerciseScreen: FC = () => {
                     </HStack>
                 )}
                 {exerciseInfo && <ExerciseNotes exercise={exerciseInfo.exercise} />}
+                {exerciseInfo && <SessionNote workoutExercise={exerciseInfo.workoutExercise} />}
                 {isLoading ? (
                     <Box>
                         <Spinner />

@@ -66,6 +66,7 @@ export const History: FC<HistoryProps> = ({ history, exercise }) => {
                         key={item.workoutExercise.id}
                         workout={item.workout}
                         sets={item.sets}
+                        note={item.workoutExercise.notes}
                         exercise={exercise}
                     />
                 ))}

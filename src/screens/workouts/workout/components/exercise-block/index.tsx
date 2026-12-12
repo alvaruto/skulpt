@@ -11,6 +11,7 @@ import { Pressable } from '@/components/primitives/pressable';
 import { Text } from '@/components/primitives/text';
 import { VStack } from '@/components/primitives/vstack';
 import { ExerciseNotes } from '@/components/layout/exercise-notes';
+import { SessionNote } from '@/components/layout/session-note';
 import { PreviewMedia, PreviewThumbnail } from '@/components/layout/preview';
 import { ExerciseSelect, ExerciseSetSelect, WorkoutExerciseSelect } from '@/db/schema';
 import {
@@ -331,6 +332,7 @@ const ExerciseBlockComponent: FC<ExerciseBlockProps> = ({
                     </HStack>
                 </Pressable>
                 <ExerciseNotes exercise={exercise} inList />
+                <SessionNote workoutExercise={workoutExercise} inList />
             </HStack>
 
             <Box style={styles.card}>
