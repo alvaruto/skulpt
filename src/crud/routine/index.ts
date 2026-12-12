@@ -12,6 +12,7 @@ import {
     RoutineSetSelect,
 } from '@/db/schema/routine';
 import { nanoid } from '@/helpers/nanoid';
+import { lockSetWeights } from '@/helpers/weight-lock';
 import { storage } from '@/storage';
 
 import { createWorkout } from '../workout';
@@ -30,6 +31,9 @@ export type RoutineExerciseDraft = {
     /** Target rep range for working sets; both null = none. */
     repMin: number | null;
     repMax: number | null;
+    /** Target reps in reserve for working sets; both null = none. */
+    rirMin: number | null;
+    rirMax: number | null;
     sets: RoutineSetDraft[];
 };
 
@@ -168,11 +172,13 @@ export const saveRoutine = async (
             restTime: ex.restTime,
             repMin: ex.repMin,
             repMax: ex.repMax,
+            rirMin: ex.rirMin,
+            rirMax: ex.rirMax,
             createdAt: now,
             updatedAt: now,
         }));
         const setRows = exercises.flatMap((ex, index) =>
-            ex.sets.map((set, setIndex) => ({
+            lockSetWeights(ex.sets).map((set, setIndex) => ({
                 id: nanoid(),
                 routineExerciseId: exerciseRows[index].id,
                 order: setIndex,
@@ -214,6 +220,8 @@ export const toRoutineDrafts = (details: RoutineDetails): RoutineExerciseDraft[]
         restTime: item.routineExercise.restTime,
         repMin: item.routineExercise.repMin,
         repMax: item.routineExercise.repMax,
+        rirMin: item.routineExercise.rirMin,
+        rirMax: item.routineExercise.rirMax,
         sets: item.sets.map((set) => ({
             key: set.id,
             type: set.type,
@@ -256,6 +264,8 @@ const getWorkoutAsDrafts = async (workoutId: string): Promise<RoutineExerciseDra
         restTime: null,
         repMin: row.workoutExercise.repMin,
         repMax: row.workoutExercise.repMax,
+        rirMin: row.workoutExercise.rirMin,
+        rirMax: row.workoutExercise.rirMax,
         sets: sortByOrder(sets.filter((s) => s.workoutExerciseId === row.workoutExercise.id)).map(
             (s) => ({
                 key: nanoid(),
@@ -299,6 +309,8 @@ export const updateRoutineFromLastWorkout = async (routineId: string): Promise<b
             restTime: previous?.restTime ?? null,
             repMin: previous ? previous.repMin : draft.repMin,
             repMax: previous ? previous.repMax : draft.repMax,
+            rirMin: previous ? previous.rirMin : draft.rirMin,
+            rirMax: previous ? previous.rirMax : draft.rirMax,
         };
     });
     await saveRoutine(routineId, details.routine.name, drafts);
@@ -386,11 +398,13 @@ export const startRoutine = async (routineId: string): Promise<string> => {
             orderInGroup: 0,
             repMin: item.routineExercise.repMin,
             repMax: item.routineExercise.repMax,
+            rirMin: item.routineExercise.rirMin,
+            rirMax: item.routineExercise.rirMax,
             createdAt: now,
             updatedAt: now,
         });
         const hasRange = item.routineExercise.repMin != null || item.routineExercise.repMax != null;
-        const sets = item.sets.length > 0 ? item.sets : [null];
+        const sets = item.sets.length > 0 ? lockSetWeights(item.sets) : [null];
         sets.forEach((set, setIndex) => {
             const tracks = item.exercise.tracking ?? [];
             setRows.push({

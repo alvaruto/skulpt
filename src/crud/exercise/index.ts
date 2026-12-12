@@ -22,6 +22,8 @@ import { reportError } from '@/services/error-reporting';
 import { SKULPT_EXERCISES_USER_ID, isSkulptExerciseUserId } from '@/constants/skulpt';
 import { expandMuscleValues } from '@/constants/muscles';
 import { clampExerciseSetReps } from '@/constants/exercise-set';
+import { getLockedWeight, isWeightLockedType } from '@/helpers/weight-lock';
+import { getCompletionRpe } from '@/helpers/set-entry';
 
 import { withSync, withSyncDelete, handleCrudError } from '../shared';
 import { queueSyncOperation } from '../sync';
@@ -77,6 +79,45 @@ const getParentWorkoutForWorkoutExercise = async (
         .limit(1);
 
     return rows[0] ?? null;
+};
+
+/**
+ * Gives the other working/failure sets of the exercise the weight of `sourceId` (see
+ * helpers/weight-lock). The weight is read by the UPDATE itself, so quick successive edits on the
+ * number pad always end on the last one.
+ */
+const copyWeightToLockedSets = async (
+    workoutExerciseId: string,
+    sourceId: string,
+    weight: number | null,
+): Promise<void> => {
+    const sets = await getExerciseSets(workoutExerciseId);
+    for (const set of sets) {
+        if (set.id === sourceId || !isWeightLockedType(set.type) || set.weight === weight) continue;
+        await withSync(
+            'exercise_set',
+            'update',
+            async () => {
+                await db
+                    .update(exerciseSet)
+                    .set({
+                        weight: sql`(SELECT s.weight FROM exercise_set s WHERE s.id = ${sourceId})`,
+                    })
+                    .where(eq(exerciseSet.id, set.id));
+                return db.select().from(exerciseSet).where(eq(exerciseSet.id, set.id)).limit(1);
+            },
+            set.id,
+        );
+    }
+};
+
+/** Makes the working sets of an exercise share one weight, e.g. when a planned workout starts. */
+export const lockWorkoutExerciseWeights = async (workoutExerciseId: string): Promise<void> => {
+    const sets = await getExerciseSets(workoutExerciseId);
+    const weight = getLockedWeight(sets);
+    const source = sets.find((set) => isWeightLockedType(set.type) && set.weight === weight);
+    if (weight == null || !source) return;
+    await copyWeightToLockedSets(workoutExerciseId, source.id, weight);
 };
 
 const normalizeCompletedWorkoutSetRestFields = (
@@ -769,6 +810,9 @@ export const createExerciseSetWithAutoStart = async (
             }
 
             setData = normalizeCompletedWorkoutSetRestFields(setData);
+        } else if (parentWorkout?.status === 'in_progress' && isWeightLockedType(setData.type)) {
+            const siblings = await getExerciseSets(setData.workoutExerciseId);
+            setData = { ...setData, weight: getLockedWeight(siblings) ?? setData.weight };
         }
     } catch (error) {
         reportError(error, 'Failed to apply completed workout defaults to exercise set:');
@@ -993,6 +1037,53 @@ export const updateExerciseSetWithRestCalculation = async (
         }
     }
 
+    const has = (key: keyof ExerciseSetSelect) =>
+        Object.prototype.hasOwnProperty.call(updatedData, key);
+    const nextType = normalizeSetType(updatedData.type ?? existingSet?.type);
+    let copyWeight = false;
+
+    if (existingSet && isWeightLockedType(nextType) && (has('weight') || has('type'))) {
+        const parentWorkout = await getParentWorkoutForWorkoutExercise(
+            existingSet.workoutExerciseId,
+        );
+        if (parentWorkout?.status === 'in_progress') {
+            if (has('weight')) {
+                // Checking a set without any weight must not wipe the weight of the others.
+                copyWeight = updatedData.weight != null || !updatedData.completedAt;
+            } else if (!isWeightLockedType(existingSet.type)) {
+                // A warm-up or drop set turned into a working set takes the shared weight.
+                const siblings = await getExerciseSets(existingSet.workoutExerciseId);
+                const weight = getLockedWeight(siblings.filter((set) => set.id !== id));
+                if (weight != null) updatedData.weight = weight;
+            }
+        }
+    }
+
+    // Completed without a RIR: the target is saved.
+    if (existingSet && !existingSet.completedAt && updatedData.completedAt) {
+        const [target] = await db
+            .select({
+                rirMin: workoutExercise.rirMin,
+                rirMax: workoutExercise.rirMax,
+                tracking: exercise.tracking,
+            })
+            .from(workoutExercise)
+            .innerJoin(exercise, eq(workoutExercise.exerciseId, exercise.id))
+            .where(eq(workoutExercise.id, existingSet.workoutExerciseId))
+            .limit(1);
+        const rpe = target
+            ? getCompletionRpe(
+                  {
+                      type: nextType,
+                      rpe: has('rpe') ? (updatedData.rpe ?? null) : existingSet.rpe,
+                  },
+                  target.tracking,
+                  target,
+              )
+            : null;
+        if (rpe != null) updatedData.rpe = rpe;
+    }
+
     // Prevent starting already started sets
     if (updatedData.startedAt) {
         if (existingSet?.startedAt) {
@@ -1077,7 +1168,7 @@ export const updateExerciseSetWithRestCalculation = async (
         }
     }
 
-    return await withSync(
+    const updatedSet = await withSync(
         'exercise_set',
         'update',
         async () => {
@@ -1085,7 +1176,11 @@ export const updateExerciseSetWithRestCalculation = async (
             return db.select().from(exerciseSet).where(eq(exerciseSet.id, id)).limit(1);
         },
         id,
-    ).then((row) => normalizeExerciseSetRecord(row));
+    );
+    if (copyWeight) {
+        await copyWeightToLockedSets(updatedSet.workoutExerciseId, id, updatedSet.weight);
+    }
+    return normalizeExerciseSetRecord(updatedSet);
 };
 
 /**

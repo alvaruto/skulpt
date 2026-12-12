@@ -29,6 +29,13 @@ import { useRoutineDraftStore } from '@/stores/routine-draft';
 import { useRestSettingsStore } from '@/stores/rest-settings';
 import { nanoid } from '@/helpers/nanoid';
 import { formatRepRange } from '@/helpers/workouts';
+import { clampRir, formatRirRange } from '@/helpers/rir';
+import {
+    getLockedWeight,
+    getWeightLeaderIndex,
+    isWeightLockedType,
+    lockSetWeights,
+} from '@/helpers/weight-lock';
 
 const REST_OPTIONS: (number | null)[] = [null, 60, 90, 120, 150, 180, 240, 0];
 const RANGE_OPTIONS: [number, number][] = [
@@ -40,6 +47,16 @@ const RANGE_OPTIONS: [number, number][] = [
     [10, 12],
     [12, 15],
     [15, 20],
+];
+const RIR_OPTIONS: [number, number][] = [
+    [0, 0],
+    [0, 1],
+    [1, 1],
+    [1, 2],
+    [2, 2],
+    [2, 3],
+    [3, 3],
+    [3, 4],
 ];
 
 /** Working and failure sets follow the rep range; warm-ups and drop sets keep their own reps. */
@@ -262,6 +279,16 @@ const styles = StyleSheet.create((theme, rt) => ({
         alignItems: 'center',
         justifyContent: 'center',
     },
+    lockedWeight: {
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    lockedWeightText: {
+        color: theme.colors.typography,
+        fontSize: theme.fontSize.default.fontSize,
+        fontWeight: theme.fontWeight.semibold.fontWeight,
+        opacity: 0.6,
+    },
     repsCellText: {
         color: theme.colors.typography,
         fontSize: theme.fontSize.default.fontSize,
@@ -454,6 +481,8 @@ const RoutineEditorScreen: FC = () => {
         const sub = Keyboard.addListener('keyboardDidHide', () => setExactFor(null));
         return () => sub.remove();
     }, [exactFor]);
+    const [rirFor, setRirFor] = useState<string | null>(null);
+    // Typed in the rep range or the RIR sheet; only one of them is open at a time.
     const [customMin, setCustomMin] = useState('');
     const [customMax, setCustomMax] = useState('');
     // Edited exercise names (by exercise id), applied to the exercises on save.
@@ -519,7 +548,9 @@ const RoutineEditorScreen: FC = () => {
                         restTime: null,
                         repMin: null,
                         repMax: null,
-                        sets,
+                        rirMin: null,
+                        rirMax: null,
+                        sets: lockSetWeights(sets),
                     };
                 });
                 setDrafts((prevDrafts) => [...prevDrafts, ...added]);
@@ -650,6 +681,9 @@ const RoutineEditorScreen: FC = () => {
         ? (exerciseMap.get(rangeDraft.exerciseId)?.name ?? '')
         : '';
 
+    const rirDraft = drafts.find((d) => d.key === rirFor) ?? null;
+    const rirExerciseName = rirDraft ? (exerciseMap.get(rirDraft.exerciseId)?.name ?? '') : '';
+
     const openRange = (draft: RoutineExerciseDraft, setKey: string | null = null) => {
         setCustomMin(draft.repMin != null ? String(draft.repMin) : '');
         setCustomMax(draft.repMax != null ? String(draft.repMax) : '');
@@ -681,6 +715,31 @@ const RoutineEditorScreen: FC = () => {
     const parseCustom = (value: string) => {
         const n = parseInt(value, 10);
         return Number.isFinite(n) && n > 0 ? n : null;
+    };
+
+    const openRir = (draft: RoutineExerciseDraft) => {
+        setCustomMin(draft.rirMin != null ? String(draft.rirMin) : '');
+        setCustomMax(draft.rirMax != null ? String(draft.rirMax) : '');
+        setRirFor(draft.key);
+    };
+
+    const applyRir = (min: number | null, max: number | null) => {
+        if (rirDraft) {
+            const lo = min ?? max;
+            const hi = max ?? min;
+            updateDraft(rirDraft.key, (d) => ({
+                ...d,
+                rirMin: lo != null && hi != null ? Math.min(lo, hi) : null,
+                rirMax: lo != null && hi != null ? Math.max(lo, hi) : null,
+            }));
+        }
+        setRirFor(null);
+    };
+
+    // Unlike reps, 0 is a real target.
+    const parseRir = (value: string) => {
+        const n = parseInt(value, 10);
+        return Number.isFinite(n) ? clampRir(n) : null;
     };
 
     return (
@@ -737,6 +796,10 @@ const RoutineEditorScreen: FC = () => {
                             : t('routines.editor.restNone', { ns: 'screens' });
                     const prevSets = (lastTime?.[draft.exerciseId] ?? []) as ExerciseSetSelect[];
                     const range = formatRepRange(draft.repMin, draft.repMax);
+                    const rirRange = formatRirRange(draft.rirMin, draft.rirMax);
+                    const tracksReps = !info || info.tracking?.includes('reps');
+                    const weightLeader = getWeightLeaderIndex(draft.sets);
+                    const lockedWeight = getLockedWeight(draft.sets);
 
                     return (
                         <VStack key={draft.key} style={styles.card}>
@@ -805,6 +868,30 @@ const RoutineEditorScreen: FC = () => {
                                                 </Text>
                                             </HStack>
                                         </Pressable>
+                                        {tracksReps && (
+                                            <Pressable onPress={() => openRir(draft)}>
+                                                <HStack style={styles.restChip(!!rirRange)}>
+                                                    <Target
+                                                        size={theme.space(3.5)}
+                                                        color={
+                                                            rirRange
+                                                                ? theme.colors.accent
+                                                                : theme.colors.typography
+                                                        }
+                                                    />
+                                                    <Text style={styles.restChipText(!!rirRange)}>
+                                                        {rirRange
+                                                            ? t('routines.editor.rir', {
+                                                                  ns: 'screens',
+                                                                  range: rirRange,
+                                                              })
+                                                            : t('routines.editor.rirNone', {
+                                                                  ns: 'screens',
+                                                              })}
+                                                    </Text>
+                                                </HStack>
+                                            </Pressable>
+                                        )}
                                     </HStack>
                                 </VStack>
                                 <Pressable
@@ -869,6 +956,8 @@ const RoutineEditorScreen: FC = () => {
 
                             {draft.sets.map((set, setIndex) => {
                                 const prev = prevSets[setIndex];
+                                const locked = isWeightLockedType(set.type);
+                                const weightLabel = `${t('routines.editor.kg', { ns: 'screens' })} ${setIndex + 1}`;
                                 const prevText = prev
                                     ? `${formatNumber(prev.weight) || '0'} × ${prev.reps ?? 0}`
                                     : '—';
@@ -885,22 +974,36 @@ const RoutineEditorScreen: FC = () => {
                                         >
                                             {prevText}
                                         </Text>
-                                        <NumberCell
-                                            value={set.weight}
-                                            decimal
-                                            style={[styles.cell, styles.colKg]}
-                                            accessibilityLabel={`${t('routines.editor.kg', { ns: 'screens' })} ${setIndex + 1}`}
-                                            onChange={(value) =>
-                                                updateDraft(draft.key, (d) => ({
-                                                    ...d,
-                                                    sets: d.sets.map((s) =>
-                                                        s.key === set.key
-                                                            ? { ...s, weight: value }
-                                                            : s,
-                                                    ),
-                                                }))
-                                            }
-                                        />
+                                        {locked && setIndex !== weightLeader ? (
+                                            // Same weight as the first working set, edited there.
+                                            <Box
+                                                style={[styles.colKg, styles.lockedWeight]}
+                                                accessible
+                                                accessibilityLabel={`${weightLabel}: ${formatNumber(lockedWeight)}. ${t('training.weightLocked', { ns: 'screens' })}`}
+                                            >
+                                                <Text style={styles.lockedWeightText}>
+                                                    {formatNumber(lockedWeight)}
+                                                </Text>
+                                            </Box>
+                                        ) : (
+                                            <NumberCell
+                                                value={locked ? lockedWeight : set.weight}
+                                                decimal
+                                                style={[styles.cell, styles.colKg]}
+                                                accessibilityLabel={weightLabel}
+                                                onChange={(value) =>
+                                                    updateDraft(draft.key, (d) => ({
+                                                        ...d,
+                                                        sets: d.sets.map((s) =>
+                                                            s.key === set.key ||
+                                                            (locked && isWeightLockedType(s.type))
+                                                                ? { ...s, weight: value }
+                                                                : s,
+                                                        ),
+                                                    }))
+                                                }
+                                            />
+                                        )}
                                         {range && followsRange(set) ? (
                                             <Pressable
                                                 style={[styles.rangeCell, styles.colReps]}
@@ -983,7 +1086,10 @@ const RoutineEditorScreen: FC = () => {
                                                 {
                                                     key: nanoid(),
                                                     type: 'working',
-                                                    weight: last?.weight ?? null,
+                                                    weight:
+                                                        getLockedWeight(d.sets) ??
+                                                        last?.weight ??
+                                                        null,
                                                     reps: last?.reps ?? null,
                                                     time: last?.time ?? null,
                                                     distance: last?.distance ?? null,
@@ -1166,6 +1272,88 @@ const RoutineEditorScreen: FC = () => {
                                         : 'routines.editor.rangeExact',
                                     { ns: 'screens' },
                                 )}
+                            </Text>
+                        </Pressable>
+                    </RNPressable>
+                </RNPressable>
+            </Modal>
+
+            <Modal
+                visible={!!rirDraft}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setRirFor(null)}
+            >
+                <RNPressable style={styles.backdrop} onPress={() => setRirFor(null)}>
+                    <RNPressable style={styles.sheet} onPress={() => undefined}>
+                        <Box style={styles.sheetHandle} />
+                        <VStack style={{ gap: theme.space(0.5) }}>
+                            <Text style={styles.sheetTitle}>
+                                {t('routines.editor.rirTitle', {
+                                    ns: 'screens',
+                                    name: rirExerciseName,
+                                })}
+                            </Text>
+                            <Text style={styles.sheetHint}>
+                                {t('routines.editor.rirHint', { ns: 'screens' })}
+                            </Text>
+                        </VStack>
+                        <Box style={styles.optionGrid}>
+                            {RIR_OPTIONS.map(([min, max]) => {
+                                const selected =
+                                    rirDraft?.rirMin === min && rirDraft?.rirMax === max;
+                                return (
+                                    <Pressable
+                                        key={`${min}-${max}`}
+                                        style={styles.option(selected)}
+                                        onPress={() => applyRir(min, max)}
+                                    >
+                                        <Text style={styles.optionText(selected)}>
+                                            {formatRirRange(min, max)}
+                                        </Text>
+                                    </Pressable>
+                                );
+                            })}
+                        </Box>
+                        <Text style={styles.sheetHint}>
+                            {t('routines.editor.rirCustom', { ns: 'screens' })}
+                        </Text>
+                        <HStack style={styles.customRow}>
+                            <TextInput
+                                value={customMin}
+                                onChangeText={(v) => setCustomMin(v.replace(/[^0-9]/g, ''))}
+                                keyboardType="number-pad"
+                                placeholder="1"
+                                placeholderTextColor={theme.colors.neutral[500]}
+                                style={styles.customInput}
+                                accessibilityLabel={t('routines.editor.rirMin', {
+                                    ns: 'screens',
+                                })}
+                            />
+                            <Text style={styles.customDash}>–</Text>
+                            <TextInput
+                                value={customMax}
+                                onChangeText={(v) => setCustomMax(v.replace(/[^0-9]/g, ''))}
+                                keyboardType="number-pad"
+                                placeholder="2"
+                                placeholderTextColor={theme.colors.neutral[500]}
+                                style={styles.customInput}
+                                accessibilityLabel={t('routines.editor.rirMax', {
+                                    ns: 'screens',
+                                })}
+                            />
+                            <Pressable
+                                style={styles.customApply}
+                                onPress={() => applyRir(parseRir(customMin), parseRir(customMax))}
+                            >
+                                <Text style={styles.optionText(true)}>
+                                    {t('routines.editor.rangeApply', { ns: 'screens' })}
+                                </Text>
+                            </Pressable>
+                        </HStack>
+                        <Pressable style={styles.addSet} onPress={() => applyRir(null, null)}>
+                            <Text style={styles.addSetText}>
+                                {t('routines.editor.rirClear', { ns: 'screens' })}
                             </Text>
                         </Pressable>
                     </RNPressable>

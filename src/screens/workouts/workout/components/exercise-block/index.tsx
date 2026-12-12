@@ -22,9 +22,17 @@ import { useActionsStore } from '@/stores/actions';
 import { useRestStore } from '@/stores/rest';
 import { resolveRestTime } from '@/stores/rest-settings';
 import { normalizeSetType } from '@/helpers/set-type';
+import { getSetFields } from '@/helpers/set-entry';
+import { formatRirRange } from '@/helpers/rir';
+import { getWeightCell } from '@/helpers/weight-lock';
 import { formatRepRange } from '@/helpers/workouts';
 
-import { SET_COLUMNS, SetItem, getSetFields } from '../../../exercise/components/set-item';
+import {
+    SET_COLUMNS,
+    SET_ROW_GAP,
+    SET_ROW_PADDING,
+    SetItem,
+} from '../../../exercise/components/set-item';
 import { addWorkoutExerciseSet } from '../../../exercise/helpers/add-set';
 
 type WorkoutDetails = ReturnType<typeof useWorkoutWithDetails>['data'];
@@ -128,8 +136,8 @@ const styles = StyleSheet.create((theme) => ({
     },
     tableHeader: {
         height: theme.space(8.5),
-        paddingHorizontal: theme.space(3),
-        gap: theme.space(2),
+        paddingHorizontal: theme.space(SET_ROW_PADDING),
+        gap: theme.space(SET_ROW_GAP),
         alignItems: 'center',
     },
     tableHeaderText: {
@@ -199,6 +207,10 @@ const ExerciseBlockComponent: FC<ExerciseBlockProps> = ({
     );
     const fields = useMemo(() => getSetFields(exercise), [exercise]);
     const repRange = formatRepRange(workoutExercise.repMin, workoutExercise.repMax);
+    const rirRange = fields.includes('rir')
+        ? formatRirRange(workoutExercise.rirMin, workoutExercise.rirMax)
+        : null;
+    const lockWeight = workoutDetails?.workout.status === 'in_progress';
     const doneCount = sets.filter((s) => !!s.completedAt).length;
 
     // Working sets are numbered 1, 2, 3...; other set types show their letter.
@@ -230,6 +242,7 @@ const ExerciseBlockComponent: FC<ExerciseBlockProps> = ({
         : [
               t('home.setsCount', { ns: 'screens', count: sets.length }),
               repRange ? t('training.repRange', { ns: 'screens', range: repRange }) : null,
+              rirRange ? t('training.rirTarget', { ns: 'screens', range: rirRange }) : null,
               isSuperset ? t('workout.list.superset', { ns: 'screens' }) : null,
           ]
               .filter(Boolean)
@@ -359,6 +372,7 @@ const ExerciseBlockComponent: FC<ExerciseBlockProps> = ({
                         activeWorkTimerRemainingSeconds={activeWorkTimerRemainingSeconds}
                         activeStopwatchElapsedSeconds={activeStopwatchElapsedSeconds}
                         previousSet={previousSets?.[index] ?? null}
+                        weightCell={getWeightCell(sets, index, previousSets, lockWeight)}
                         canComplete={canCompleteSet(set.id)}
                         onComplete={onCompleteSet}
                         onUncomplete={onUncompleteSet}

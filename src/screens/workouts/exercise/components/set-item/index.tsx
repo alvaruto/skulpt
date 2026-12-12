@@ -19,28 +19,29 @@ import { TimeDurationInput } from '@/components/primitives/time-duration-input';
 import { KeypadField } from '@/components/primitives/keypad-field';
 import { formatRepRange, formatSet } from '@/helpers/workouts';
 import { DistanceInput } from '@/components/primitives/distance-input';
-import { normalizeSetType } from '@/helpers/set-type';
+import { isWarmupSetType, normalizeSetType } from '@/helpers/set-type';
+import { getSetFields, type SetField } from '@/helpers/set-entry';
+import { formatRirRange, rpeToRir } from '@/helpers/rir';
+import { type WeightCell } from '@/helpers/weight-lock';
 import { useTranslation } from 'react-i18next';
 import { VStack } from '@/components/primitives/vstack';
 
-/** Column widths shared by the sets table header and its rows. */
+/**
+ * Column widths shared by the sets table header and its rows. Kept tight so that "Previous" fits
+ * "117.5×12" next to weight, reps and RIR on a 360 dp wide phone.
+ */
 export const SET_COLUMNS = {
-    order: 40,
-    weight: 64,
-    reps: 56,
+    order: 28,
+    weight: 58,
+    reps: 48,
+    rir: 38,
     time: 72,
     distance: 72,
-    check: 44,
+    check: 40,
 } as const;
-
-export type SetField = 'weight' | 'reps' | 'time' | 'distance';
-
-export const getSetFields = (exercise: ExerciseSelect | null | undefined): SetField[] => {
-    const tracking: string[] = Array.isArray(exercise?.tracking) ? exercise!.tracking : [];
-    return tracking.filter((f): f is SetField =>
-        ['weight', 'reps', 'time', 'distance'].includes(String(f)),
-    );
-};
+/** In `theme.space` units. */
+export const SET_ROW_GAP = 1.5;
+export const SET_ROW_PADDING = 2;
 
 interface SetItemProps {
     set: ExerciseSetSelect;
@@ -58,6 +59,8 @@ interface SetItemProps {
     activeStopwatchElapsedSeconds: number | null;
     /** Same set in the last completed workout with this exercise ("Previous" value). */
     previousSet?: ExerciseSetSelect | null;
+    /** Weight of the row: shared by the working sets while the workout runs (weight-lock). */
+    weightCell: WeightCell;
     canComplete: boolean;
     onComplete: (setId: string) => void;
     /** Given while the workout runs: tapping ✓ on a validated set un-checks it. */
@@ -76,8 +79,8 @@ const styles = StyleSheet.create((theme) => ({
     row: (state: RowState, first: boolean) => ({
         minHeight: theme.space(14),
         paddingVertical: theme.space(2),
-        paddingHorizontal: theme.space(3),
-        gap: theme.space(2),
+        paddingHorizontal: theme.space(SET_ROW_PADDING),
+        gap: theme.space(SET_ROW_GAP),
         alignItems: 'center',
         backgroundColor:
             state === 'done'
@@ -115,8 +118,15 @@ const styles = StyleSheet.create((theme) => ({
         color: theme.colors.typography,
         opacity: 0.55,
     },
+    previousRir: {
+        fontSize: 12,
+        lineHeight: 16,
+        color: theme.colors.typography,
+        opacity: 0.55,
+    },
     fieldBox: (width: number, filled: boolean) => ({
         width,
+        minWidth: width,
         height: theme.space(10),
         borderRadius: theme.space(2.5),
         backgroundColor: filled ? theme.colors.fieldBackground : 'transparent',
@@ -131,6 +141,9 @@ const styles = StyleSheet.create((theme) => ({
         color: theme.colors.typography,
         opacity: state === 'todo' ? 0.85 : 1,
     }),
+    lockedPlaceholder: {
+        color: theme.colors.neutral[500],
+    },
     check: (done: boolean, enabled: boolean) => ({
         width: SET_COLUMNS.check,
         height: SET_COLUMNS.check,
@@ -191,6 +204,7 @@ const SetItemComponent = ({
     activeWorkTimerRemainingSeconds,
     activeStopwatchElapsedSeconds,
     previousSet,
+    weightCell,
     canComplete,
     onComplete,
     onUncomplete,
@@ -250,22 +264,56 @@ const SetItemComponent = ({
     const renderField = (field: SetField) => {
         const box = styles.fieldBox(SET_COLUMNS[field], !isCompleted);
 
-        if (field === 'weight' || field === 'reps') {
-            const placeholder =
-                field === 'weight'
-                    ? previousSet?.weight != null
-                        ? String(previousSet.weight)
-                        : null
-                    : (formatRepRange(
-                          exerciseInfo?.workoutExercise.repMin,
-                          exerciseInfo?.workoutExercise.repMax,
-                      ) ?? (previousSet?.reps != null ? String(previousSet.reps) : null));
+        // Warm-ups have no RIR.
+        if (field === 'rir' && isWarmupSetType(set.type)) {
+            return <Box key={field} style={styles.fieldBox(SET_COLUMNS.rir, false)} />;
+        }
+
+        if (field === 'weight' && weightCell.readOnly) {
+            const shown = weightCell.value ?? weightCell.placeholder ?? 0;
+            return (
+                <Box
+                    key={field}
+                    style={styles.fieldBox(SET_COLUMNS.weight, false)}
+                    accessible
+                    accessibilityLabel={`${t('training.keypad.weight', { ns: 'screens' })} ${index + 1}: ${shown}. ${t('training.weightLocked', { ns: 'screens' })}`}
+                >
+                    <Text
+                        style={[
+                            fieldText,
+                            weightCell.value == null ? styles.lockedPlaceholder : null,
+                        ]}
+                    >
+                        {shown}
+                    </Text>
+                </Box>
+            );
+        }
+
+        if (field === 'weight' || field === 'reps' || field === 'rir') {
+            const { repMin, repMax, rirMin, rirMax } = exerciseInfo?.workoutExercise ?? {};
+            let value: number | null;
+            let placeholder: string | null;
+            if (field === 'weight') {
+                value = weightCell.value;
+                placeholder =
+                    weightCell.placeholder != null ? String(weightCell.placeholder) : null;
+            } else if (field === 'reps') {
+                value = set.reps;
+                placeholder =
+                    formatRepRange(repMin, repMax) ??
+                    (previousSet?.reps != null ? String(previousSet.reps) : null);
+            } else {
+                value = rpeToRir(set.rpe);
+                // The target is only a hint for what is still to do: once done, blank is blank.
+                placeholder = (isCompleted ? null : formatRirRange(rirMin, rirMax)) ?? '–';
+            }
             return (
                 <KeypadField
                     key={field}
                     setId={set.id}
                     field={field}
-                    value={set[field]}
+                    value={value}
                     placeholder={placeholder}
                     variant="box"
                     boxStyle={box}
@@ -345,6 +393,7 @@ const SetItemComponent = ({
                 ? `${previousSet.weight}×${previousSet.reps}`
                 : formatSet(exerciseInfo.exercise, previousSet).replace(/ x /g, '×')
             : '–';
+    const previousRir = rpeToRir(previousSet?.rpe);
 
     return (
         <Sortable.Touchable gestureMode="simultaneous" style={{ width: '100%' }}>
@@ -367,6 +416,7 @@ const SetItemComponent = ({
                     <Pressable
                         style={styles.order}
                         onPress={handleOpenSetMenu}
+                        hitSlop={8}
                         accessibilityLabel={t('training.keypad.set', {
                             ns: 'screens',
                             number: index + 1,
@@ -378,6 +428,11 @@ const SetItemComponent = ({
                         <Text style={styles.previous} numberOfLines={1}>
                             {previousText}
                         </Text>
+                        {previousRir != null && (
+                            <Text style={styles.previousRir} numberOfLines={1}>
+                                {t('training.rir', { ns: 'screens', value: previousRir })}
+                            </Text>
+                        )}
                         {set.restTime != null && (
                             <Rest
                                 workoutExerciseId={set.workoutExerciseId}
@@ -389,6 +444,7 @@ const SetItemComponent = ({
                     {fields.map(renderField)}
                     <Pressable
                         onPress={handleComplete}
+                        hitSlop={4}
                         disabled={isCompleted ? !canUncomplete : !canComplete}
                         accessibilityRole="button"
                         accessibilityState={{
@@ -429,6 +485,9 @@ export const SetItem = memo(SetItemComponent, (prev, next) => {
     if (prev.activeSetId !== next.activeSetId) return false;
     if (prev.restingSetId !== next.restingSetId) return false;
     if (prev.previousSet !== next.previousSet) return false;
+    if (prev.weightCell.readOnly !== next.weightCell.readOnly) return false;
+    if (prev.weightCell.value !== next.weightCell.value) return false;
+    if (prev.weightCell.placeholder !== next.weightCell.placeholder) return false;
     if (prev.canComplete !== next.canComplete) return false;
     if (prev.onComplete !== next.onComplete) return false;
     if (prev.onUncomplete !== next.onUncomplete) return false;

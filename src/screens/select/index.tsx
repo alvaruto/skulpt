@@ -32,6 +32,7 @@ import {
 import { useFilterStore, hasActiveFilters, countActiveFilters } from '@/stores/filter';
 import { useShallow } from 'zustand/shallow';
 import { useRoutineDraftStore } from '@/stores/routine-draft';
+import { lockSetWeights } from '@/helpers/weight-lock';
 
 type SelectedList = string[];
 
@@ -262,7 +263,11 @@ const SelectExercisesScreen: FC = () => {
                     orderInGroup: orderInGroup ?? 0,
                 });
 
-                const prevSets = prevSetsByExerciseId[exerciseId];
+                const lastSets = prevSetsByExerciseId[exerciseId];
+                const prevSets =
+                    lastSets && workout?.status === 'in_progress'
+                        ? lockSetWeights(lastSets)
+                        : lastSets;
                 if (prevSets && prevSets.length > 0) {
                     await Promise.all(
                         prevSets.map((s, orderIndex) =>
@@ -276,7 +281,8 @@ const SelectExercisesScreen: FC = () => {
                                 reps: s.reps ?? null,
                                 time: s.time ?? null,
                                 distance: s.distance ?? null,
-                                rpe: s.rpe ?? null,
+                                // Effort is measured on the day: sets still to do start blank.
+                                rpe: completedSetDefaults ? (s.rpe ?? null) : null,
                                 restTime: s.restTime ?? null,
                                 round: orderIndex,
                                 ...completedSetDefaults,

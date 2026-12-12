@@ -1,8 +1,7 @@
 import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { ExerciseSetSelect } from '@/db/schema';
-import { getExerciseSetById } from '@/crud/exercise';
+import { getExerciseSets } from '@/crud/exercise';
 import { getPreviousExerciseSets } from '@/crud/workout/previous';
 import {
     useCompleteExerciseSet,
@@ -12,6 +11,7 @@ import {
 } from '@/hooks/use-workouts';
 import { useRunningWorkoutTicker } from '@/hooks/use-running-workout';
 import { repRangeFallback } from '@/helpers/workouts';
+import { getCompletionUpdates } from '@/helpers/set-entry';
 import { finalizeRestNow, startNextSetOrExercise } from '@/services/set-transitions';
 import { resolveRestTime } from '@/stores/rest-settings';
 import { useKeypadStore, type KeypadTarget } from '@/stores/keypad';
@@ -23,7 +23,7 @@ export type CompleteSetTyped = { field: KeypadTarget['field']; value: number | n
 /**
  * Completing a set from the workout list (✓ button or the keypad's → key), like Hevy:
  * any set of a running workout can be checked. Values left empty take what was shown in
- * grey (last time's value, or the top of the rep range), and the rest timer starts.
+ * grey (last time's value, or the top of the rep range or target RIR), and the rest timer starts.
  */
 export const useSetCompletion = (workoutDetails: WorkoutDetails) => {
     const queryClient = useQueryClient();
@@ -51,7 +51,8 @@ export const useSetCompletion = (workoutDetails: WorkoutDetails) => {
             useKeypadStore.getState().close();
             const info = workoutDetails.exercises.find((ex) => ex.sets.some((s) => s.id === setId));
             if (!info) return;
-            const set = await getExerciseSetById(setId);
+            const sets = await getExerciseSets(info.workoutExercise.id);
+            const set = sets.find((s) => s.id === setId);
             if (!set || set.completedAt) return;
 
             const workoutId = workoutDetails.workout.id;
@@ -61,24 +62,17 @@ export const useSetCompletion = (workoutDetails: WorkoutDetails) => {
                 queryFn: () => getPreviousExerciseSets(exerciseId, workoutId),
                 staleTime: 60_000,
             });
-            const ordered = info.sets.slice().sort((a, b) => a.order - b.order);
-            const previous = previousSets?.[ordered.findIndex((s) => s.id === setId)];
-
-            const tracking = Array.isArray(info.exercise.tracking) ? info.exercise.tracking : [];
-            const weight =
-                typed?.field === 'weight' && typed.value != null ? typed.value : set.weight;
-            const reps = typed?.field === 'reps' && typed.value != null ? typed.value : set.reps;
-            const updates: Partial<ExerciseSetSelect> = {};
-            if (tracking.includes('weight')) {
-                updates.weight = weight ?? previous?.weight ?? null;
-            }
-            if (tracking.includes('reps')) {
-                updates.reps =
-                    reps ??
-                    repRangeFallback(info.workoutExercise.repMin, info.workoutExercise.repMax) ??
-                    previous?.reps ??
-                    null;
-            }
+            const updates = getCompletionUpdates({
+                setId,
+                sets,
+                previousSets,
+                typed,
+                exercise: info.exercise,
+                repsFallback: repRangeFallback(
+                    info.workoutExercise.repMin,
+                    info.workoutExercise.repMax,
+                ),
+            });
 
             // Checking a set during a rest ends that rest now.
             if (runningWorkoutRestingSet && runningWorkoutRestingSet.id !== setId) {

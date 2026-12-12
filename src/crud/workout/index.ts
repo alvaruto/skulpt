@@ -29,9 +29,10 @@ import {
     getTopLevelMuscleValues,
 } from '@/constants/muscles';
 import { isRestFinalized } from '@/helpers/rest';
+import { lockSetWeights } from '@/helpers/weight-lock';
 
 import { queueSyncOperation, queueSyncOperations } from '../sync';
-import { getExerciseSets, updateExerciseSet } from '../exercise';
+import { getExerciseSets, lockWorkoutExerciseWeights, updateExerciseSet } from '../exercise';
 import { convertWeight } from '@/helpers/units';
 import { getCurrentUser } from '../user';
 
@@ -741,6 +742,10 @@ export const startWorkout = async (workoutId: string): Promise<StartWorkoutResul
             return createdAtA - createdAtB;
         });
 
+        for (const item of sortedExercises) {
+            await lockWorkoutExerciseWeights(item.id);
+        }
+
         const firstExercise = sortedExercises[0];
         const sets = await getExerciseSets(firstExercise.id);
         if (sets.length > 0) {
@@ -996,7 +1001,8 @@ export const duplicateWorkout = async (
 
         for (const exerciseData of originalWorkout.exercises) {
             const originalWorkoutExercise = exerciseData.workoutExercise;
-            const originalSets = exerciseData.sets;
+            const originalSets =
+                mode === 'now' ? lockSetWeights(exerciseData.sets) : exerciseData.sets;
             const newWorkoutExerciseId = nanoid();
 
             let newGroupId: string | null = null;
@@ -1012,6 +1018,8 @@ export const duplicateWorkout = async (
                 orderInGroup: originalWorkoutExercise.orderInGroup,
                 repMin: originalWorkoutExercise.repMin,
                 repMax: originalWorkoutExercise.repMax,
+                rirMin: originalWorkoutExercise.rirMin,
+                rirMax: originalWorkoutExercise.rirMax,
                 createdAt,
                 updatedAt: createdAt,
             });
@@ -1054,7 +1062,8 @@ export const duplicateWorkout = async (
                     time: originalSet.time,
                     distance: originalSet.distance,
                     distanceUnits: exerciseData.exercise.distanceUnits,
-                    rpe: originalSet.rpe,
+                    // Effort is measured on the day: a copy still to do starts blank.
+                    rpe: mode === 'completed' ? originalSet.rpe : null,
                     restTime:
                         mode === 'completed' ? completedDuplicateRestTime : originalSet.restTime,
                     restCompletedAt: completedSetDefaults?.restCompletedAt ?? null,

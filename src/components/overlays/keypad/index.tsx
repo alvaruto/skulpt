@@ -13,6 +13,7 @@ import { Pressable } from '@/components/primitives/pressable';
 import { KeypadTarget, useKeypadStore } from '@/stores/keypad';
 import { useRunningWorkoutTicker } from '@/hooks/use-running-workout';
 import { formatClockSecondsCompact } from '@/helpers/times';
+import { MAX_RIR, clampRir } from '@/helpers/rir';
 
 export const KEYPAD_HEIGHT = 330;
 
@@ -20,7 +21,8 @@ interface KeypadProps {
     /** Editable fields in the order the → key walks through them. */
     fields: KeypadTarget[];
     getValue: (target: KeypadTarget) => number | null | undefined;
-    onChange: (target: KeypadTarget, value: number) => void;
+    /** An emptied RIR is null (no RIR), unlike 0; an emptied weight or reps is 0. */
+    onChange: (target: KeypadTarget, value: number | null) => void;
     /** Returns "Set 2" style label for the title row. */
     getSetLabel: (setId: string) => string;
     weightStep?: number;
@@ -37,6 +39,8 @@ interface KeypadProps {
     ) => void;
     /** Target rep range shown in the title row while editing reps ("8-10"). */
     repRange?: string | null;
+    /** Same for the target reps in reserve ("1-2"). */
+    rirRange?: string | null;
 }
 
 const styles = StyleSheet.create((theme, rt) => ({
@@ -123,6 +127,13 @@ const parse = (draft: string) => {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+/** The typed text as a value of the field, null when empty. */
+const toValue = (field: KeypadTarget['field'], draft: string): number | null => {
+    if (draft === '') return null;
+    if (field === 'weight') return round2(parse(draft));
+    return field === 'rir' ? clampRir(parse(draft)) : Math.round(parse(draft));
+};
+
 export const Keypad: FC<KeypadProps> = ({
     fields,
     getValue,
@@ -133,6 +144,7 @@ export const Keypad: FC<KeypadProps> = ({
     canCompleteSet,
     onCompleteSet,
     repRange,
+    rirRange,
 }) => {
     const { t } = useTranslation(['screens']);
     const { theme } = useUnistyles();
@@ -166,10 +178,8 @@ export const Keypad: FC<KeypadProps> = ({
         (next: string) => {
             if (!target) return;
             setDraft(next);
-            onChange(
-                target,
-                target.field === 'reps' ? Math.round(parse(next)) : round2(parse(next)),
-            );
+            const value = toValue(target.field, next);
+            onChange(target, target.field === 'rir' ? value : (value ?? 0));
         },
         [target, setDraft, onChange],
     );
@@ -185,7 +195,9 @@ export const Keypad: FC<KeypadProps> = ({
                 return;
             }
             if (base.replace('.', '').length >= 5) return;
-            commit(base === '0' ? ch : base + ch);
+            const text = base === '0' ? ch : base + ch;
+            // Past the highest RIR the digit starts over instead of being ignored.
+            commit(target.field === 'rir' && parse(text) > MAX_RIR ? ch : text);
         },
         [target, fresh, draft, commit],
     );
@@ -202,7 +214,8 @@ export const Keypad: FC<KeypadProps> = ({
             Haptics.selectionAsync();
             const current = draft !== '' ? parse(draft) : (getValue(target) ?? 0);
             const delta = target.field === 'weight' ? weightStep : 1;
-            commit(String(Math.max(0, round2(current + direction * delta))));
+            const stepped = Math.max(0, round2(current + direction * delta));
+            commit(String(target.field === 'rir' ? clampRir(stepped) : stepped));
         },
         [target, draft, getValue, weightStep, commit],
     );
@@ -223,11 +236,11 @@ export const Keypad: FC<KeypadProps> = ({
         if (!target) return;
         if (completesSet && onCompleteSet) {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-            const value = draft !== '' ? parse(draft) : null;
-            const typed =
-                value == null ? null : target.field === 'reps' ? Math.round(value) : round2(value);
             close();
-            onCompleteSet(target.setId, { field: target.field, value: typed });
+            onCompleteSet(target.setId, {
+                field: target.field,
+                value: toValue(target.field, draft),
+            });
             return;
         }
         Haptics.selectionAsync();
@@ -240,7 +253,13 @@ export const Keypad: FC<KeypadProps> = ({
     const isWeight = target.field === 'weight';
     const stepLabel = isWeight
         ? `${weightStep} ${weightUnits ?? ''}`.trim()
-        : `1 ${t('training.keypad.rep', { ns: 'screens' })}`;
+        : `1 ${t(target.field === 'rir' ? 'training.keypad.rirUnit' : 'training.keypad.rep', { ns: 'screens' })}`;
+    const targetText =
+        target.field === 'reps' && repRange
+            ? t('training.keypad.target', { ns: 'screens', range: repRange })
+            : target.field === 'rir' && rirRange
+              ? t('training.keypad.rirTarget', { ns: 'screens', range: rirRange })
+              : null;
 
     const key = (
         id: string,
@@ -338,12 +357,8 @@ export const Keypad: FC<KeypadProps> = ({
             <HStack style={styles.titleRow}>
                 <Text style={styles.title}>
                     {getSetLabel(target.setId)} ·{' '}
-                    {t(isWeight ? 'training.keypad.weight' : 'training.keypad.reps', {
-                        ns: 'screens',
-                    })}
-                    {!isWeight && repRange
-                        ? ` · ${t('training.keypad.target', { ns: 'screens', range: repRange })}`
-                        : ''}
+                    {t(`training.keypad.${target.field}`, { ns: 'screens' })}
+                    {targetText ? ` · ${targetText}` : ''}
                 </Text>
                 {restRemainingSeconds != null && restRemainingSeconds > 0 && (
                     <HStack style={styles.rest}>

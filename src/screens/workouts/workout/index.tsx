@@ -33,6 +33,8 @@ import { useSupersetEditStore } from '@/stores/superset-edit';
 import { useManageCircuitGroups } from './hooks/use-manage-circuit-groups';
 import { buildWorkoutMetricsValues } from './components/stats/builders';
 import { formatRepRange } from '@/helpers/workouts';
+import { formatRirRange } from '@/helpers/rir';
+import { getKeypadFields, getKeypadSetUpdates, getKeypadSetValue } from '@/helpers/set-entry';
 import { Keypad, KEYPAD_HEIGHT } from '@/components/overlays/keypad';
 import {
     KeypadTarget,
@@ -44,7 +46,6 @@ import { Pressable } from '@/components/primitives/pressable';
 import { HStack } from '@/components/primitives/hstack';
 import { Text } from '@/components/primitives/text';
 import { ExerciseBlock } from './components/exercise-block';
-import { getSetFields } from '../exercise/components/set-item';
 import { useSetCompletion } from './hooks/use-set-completion';
 
 const styles = StyleSheet.create((theme, rt) => ({
@@ -103,6 +104,7 @@ const getSetSnapshotKey = (set: ExerciseSetSelect) =>
         set.type ?? '',
         set.weight ?? '',
         set.reps ?? '',
+        set.rpe ?? '',
         set.time ?? '',
         set.distance ?? '',
         set.restTime ?? '',
@@ -474,16 +476,14 @@ const WorkoutScreen: FC = () => {
 
     const keypadFields = useMemo<KeypadTarget[]>(
         () =>
-            localItems.flatMap((it) => {
-                const info = detailsById.get(it.id);
-                const fields = getSetFields(info?.exercise).filter(
-                    (f): f is 'weight' | 'reps' => f === 'weight' || f === 'reps',
-                );
-                return (sortedSetsById.get(it.id) ?? []).flatMap((set) =>
-                    fields.map((field) => ({ setId: set.id, field })),
-                );
-            }),
-        [localItems, detailsById, sortedSetsById],
+            localItems.flatMap((it) =>
+                getKeypadFields(
+                    detailsById.get(it.id)?.exercise,
+                    sortedSetsById.get(it.id) ?? [],
+                    workoutStatus === 'in_progress',
+                ),
+            ),
+        [localItems, detailsById, sortedSetsById, workoutStatus],
     );
 
     const findSet = useCallback(
@@ -498,13 +498,16 @@ const WorkoutScreen: FC = () => {
     );
 
     const getKeypadValue = useCallback(
-        (target: KeypadTarget) => findSet(target.setId)?.set[target.field] ?? null,
+        (target: KeypadTarget) => {
+            const found = findSet(target.setId);
+            return found ? getKeypadSetValue(found.set, target.field) : null;
+        },
         [findSet],
     );
 
     const handleKeypadChange = useCallback(
-        (target: KeypadTarget, value: number) => {
-            updateSet({ id: target.setId, updates: { [target.field]: value } });
+        (target: KeypadTarget, value: number | null) => {
+            updateSet({ id: target.setId, updates: getKeypadSetUpdates(target.field, value) });
         },
         [updateSet],
     );
@@ -883,6 +886,10 @@ const WorkoutScreen: FC = () => {
                     repRange={formatRepRange(
                         keypadInfo?.workoutExercise.repMin,
                         keypadInfo?.workoutExercise.repMax,
+                    )}
+                    rirRange={formatRirRange(
+                        keypadInfo?.workoutExercise.rirMin,
+                        keypadInfo?.workoutExercise.rirMax,
                     )}
                 />
             )}

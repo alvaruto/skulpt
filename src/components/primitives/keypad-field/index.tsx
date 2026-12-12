@@ -71,7 +71,7 @@ const styles = StyleSheet.create((theme) => ({
 }));
 
 /**
- * A weight/reps value that opens the in-app number pad instead of the system keyboard.
+ * A weight/reps/RIR value that opens the in-app number pad instead of the system keyboard.
  */
 export const KeypadField: FC<KeypadFieldProps> = ({
     setId,

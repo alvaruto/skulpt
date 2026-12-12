@@ -9,6 +9,7 @@ import { formatSet } from '@/helpers/workouts';
 import { formatRestTime } from '@/helpers/rest';
 import { HStack } from '@/components/primitives/hstack';
 import { normalizeSetType } from '@/helpers/set-type';
+import { rpeToRir } from '@/helpers/rir';
 
 const styles = StyleSheet.create((theme, rt) => ({
     container: {
@@ -40,6 +41,12 @@ const styles = StyleSheet.create((theme, rt) => ({
         lineHeight: theme.fontSize['lg'].lineHeight,
         textAlign: 'center',
     },
+    rirText: {
+        color: theme.colors.typography,
+        opacity: 0.6,
+        fontSize: theme.fontSize.sm.fontSize,
+        textAlign: 'center',
+    },
     restContainer: {
         width: theme.space(16),
         alignItems: 'flex-end',
@@ -59,8 +66,9 @@ interface SetItemProps {
 }
 
 export const SetItem: FC<SetItemProps> = ({ set, exercise }) => {
-    const { t } = useTranslation(['common']);
+    const { t } = useTranslation(['common', 'screens']);
     const restTimeDisplay = set.restTime ? formatRestTime(set, set.restTime) : '';
+    const rir = rpeToRir(set.rpe);
     const setTypeShort = t(`setTypeShort.${normalizeSetType(set.type)}`, { ns: 'common' });
 
     return (
@@ -71,6 +79,11 @@ export const SetItem: FC<SetItemProps> = ({ set, exercise }) => {
                 </Box>
                 <Box style={styles.setTextContainer}>
                     <Text style={styles.setText}>{formatSet(exercise, set)}</Text>
+                    {rir != null && (
+                        <Text style={styles.rirText}>
+                            {t('training.rir', { ns: 'screens', value: rir })}
+                        </Text>
+                    )}
                 </Box>
                 <Box style={styles.restContainer}>
                     <Text style={styles.restText}>{restTimeDisplay}</Text>

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type KeypadField = 'weight' | 'reps';
+export type KeypadField = 'weight' | 'reps' | 'rir';
 
 export type KeypadTarget = {
     setId: string;

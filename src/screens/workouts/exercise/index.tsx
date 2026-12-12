@@ -22,8 +22,17 @@ import {
 } from '@/hooks/use-workouts';
 import { HStack } from '@/components/primitives/hstack';
 import { Text } from '@/components/primitives/text';
-import { getExerciseSetById } from '@/crud/exercise';
+import { getExerciseSets } from '@/crud/exercise';
 import { formatRepRange, repRangeFallback } from '@/helpers/workouts';
+import { formatRirRange } from '@/helpers/rir';
+import {
+    getCompletionUpdates,
+    getKeypadFields,
+    getKeypadSetUpdates,
+    getKeypadSetValue,
+    getSetFields,
+} from '@/helpers/set-entry';
+import { getWeightCell } from '@/helpers/weight-lock';
 import { finalizeRestNow, startNextSetOrExercise } from '@/services/set-transitions';
 import { resolveRestTime } from '@/stores/rest-settings';
 import { useTranslation } from 'react-i18next';
@@ -40,7 +49,7 @@ import { useRunningWorkoutTicker } from '@/hooks/use-running-workout';
 
 import { Header, ExerciseProgressState } from './components/header';
 import { Actions } from './components/actions';
-import { SET_COLUMNS, SetItem, getSetFields } from './components/set-item';
+import { SET_COLUMNS, SET_ROW_GAP, SET_ROW_PADDING, SetItem } from './components/set-item';
 import { normalizeSetType } from '@/helpers/set-type';
 import { WorkoutExerciseStats } from './components/stats';
 import { Pushes } from '@/components/promo/pushes';
@@ -57,11 +66,14 @@ const styles = StyleSheet.create((theme, rt) => ({
             (keypadOpen ? KEYPAD_HEIGHT : 0),
         backgroundColor: theme.colors.background,
     }),
-    rangePill: {
-        alignSelf: 'flex-start',
+    rangePills: {
         marginHorizontal: theme.space(4),
         marginTop: theme.space(3),
         marginBottom: theme.space(1),
+        gap: theme.space(2),
+        flexWrap: 'wrap',
+    },
+    rangePill: {
         height: theme.space(8),
         paddingHorizontal: theme.space(3),
         borderRadius: theme.radius.full,
@@ -86,8 +98,8 @@ const styles = StyleSheet.create((theme, rt) => ({
     },
     setsHeader: {
         height: theme.space(9),
-        paddingHorizontal: theme.space(3),
-        gap: theme.space(2),
+        paddingHorizontal: theme.space(SET_ROW_PADDING),
+        gap: theme.space(SET_ROW_GAP),
         alignItems: 'center',
     },
     setsHeaderText: {
@@ -143,6 +155,7 @@ const getSetSnapshotKey = (item: ExerciseSetSelect) =>
         item.type ?? '',
         item.weight ?? '',
         item.reps ?? '',
+        item.rpe ?? '',
         item.time ?? '',
         item.distance ?? '',
         item.restTime ?? '',
@@ -256,27 +269,23 @@ const WorkoutExerciseScreen: FC = () => {
         [localItems, sourceItemsKey, updateSet],
     );
 
-    const keypadFields = useMemo<KeypadTarget[]>(() => {
-        const tracking = Array.isArray(exerciseInfo?.exercise?.tracking)
-            ? exerciseInfo!.exercise.tracking
-            : [];
-        const fields = tracking.filter(
-            (f): f is 'weight' | 'reps' => f === 'weight' || f === 'reps',
-        );
-        return localItems.flatMap((item) => fields.map((field) => ({ setId: item.id, field })));
-    }, [exerciseInfo, localItems]);
+    const isRunning = workoutDetails?.workout.status === 'in_progress';
+    const keypadFields = useMemo<KeypadTarget[]>(
+        () => getKeypadFields(exerciseInfo?.exercise, localItems, isRunning),
+        [exerciseInfo?.exercise, localItems, isRunning],
+    );
 
     const getKeypadValue = useCallback(
         (target: KeypadTarget) => {
             const item = localItems.find((it) => it.id === target.setId);
-            return item ? item[target.field] : null;
+            return item ? getKeypadSetValue(item, target.field) : null;
         },
         [localItems],
     );
 
     const handleKeypadChange = useCallback(
-        (target: KeypadTarget, value: number) => {
-            updateSet({ id: target.setId, updates: { [target.field]: value } });
+        (target: KeypadTarget, value: number | null) => {
+            updateSet({ id: target.setId, updates: getKeypadSetUpdates(target.field, value) });
         },
         [updateSet],
     );
@@ -285,6 +294,14 @@ const WorkoutExerciseScreen: FC = () => {
         exerciseInfo?.workoutExercise.repMin,
         exerciseInfo?.workoutExercise.repMax,
     );
+    const setFields = useMemo(() => getSetFields(exerciseInfo?.exercise), [exerciseInfo?.exercise]);
+    const rirRange = setFields.includes('rir')
+        ? formatRirRange(exerciseInfo?.workoutExercise.rirMin, exerciseInfo?.workoutExercise.rirMax)
+        : null;
+    const targets = [
+        repRange ? t('training.repRange', { ns: 'screens', range: repRange }) : null,
+        rirRange ? t('training.rirTarget', { ns: 'screens', range: rirRange }) : null,
+    ].filter((text): text is string => !!text);
 
     // The keypad's → key completes a set when nothing else is in the way: the set is the one in
     // progress, or no set is in progress (e.g. the rest of the previous set is still running).
@@ -302,32 +319,21 @@ const WorkoutExerciseScreen: FC = () => {
     const handleCompleteFromKeypad = useCallback(
         async (setId: string, typed: { field: KeypadTarget['field']; value: number | null }) => {
             if (!workoutDetails || !exerciseInfo) return;
-            const set = await getExerciseSetById(setId);
+            const sets = await getExerciseSets(exerciseInfo.workoutExercise.id);
+            const set = sets.find((s) => s.id === setId);
             if (!set || set.completedAt) return;
 
-            // Values left empty take what was shown in grey: last time's value, or the top of the
-            // rep range.
-            const previous = previousSets?.[localItems.findIndex((it) => it.id === setId)];
-            const tracking = Array.isArray(exerciseInfo.exercise.tracking)
-                ? exerciseInfo.exercise.tracking
-                : [];
-            const weight =
-                typed.field === 'weight' && typed.value != null ? typed.value : set.weight;
-            const reps = typed.field === 'reps' && typed.value != null ? typed.value : set.reps;
-            const updates: Partial<ExerciseSetSelect> = {};
-            if (tracking.includes('weight')) {
-                updates.weight = weight ?? previous?.weight ?? null;
-            }
-            if (tracking.includes('reps')) {
-                updates.reps =
-                    reps ??
-                    repRangeFallback(
-                        exerciseInfo.workoutExercise.repMin,
-                        exerciseInfo.workoutExercise.repMax,
-                    ) ??
-                    previous?.reps ??
-                    null;
-            }
+            const updates = getCompletionUpdates({
+                setId,
+                sets,
+                previousSets,
+                typed,
+                exercise: exerciseInfo.exercise,
+                repsFallback: repRangeFallback(
+                    exerciseInfo.workoutExercise.repMin,
+                    exerciseInfo.workoutExercise.repMax,
+                ),
+            });
 
             // Completing the next set during a rest ends that rest now.
             if (runningWorkoutRestingSet && runningWorkoutRestingSet.id !== setId) {
@@ -360,7 +366,6 @@ const WorkoutExerciseScreen: FC = () => {
             workoutDetails,
             exerciseInfo,
             previousSets,
-            localItems,
             runningWorkoutRestingSet,
             updateSet,
             completeSet,
@@ -403,8 +408,6 @@ const WorkoutExerciseScreen: FC = () => {
         [localItems, t],
     );
 
-    const setFields = useMemo(() => getSetFields(exerciseInfo?.exercise), [exerciseInfo?.exercise]);
-
     const handleCompleteFromRow = useCallback(
         (setId: string) => {
             handleCompleteFromKeypad(setId, { field: 'reps', value: null });
@@ -413,7 +416,6 @@ const WorkoutExerciseScreen: FC = () => {
     );
 
     // Tapping ✓ again on a set validated by mistake un-checks it (running workout only).
-    const isRunning = workoutDetails?.workout.status === 'in_progress';
     const handleUncompleteFromRow = useCallback(
         (setId: string) => uncompleteSet(setId),
         [uncompleteSet],
@@ -450,12 +452,14 @@ const WorkoutExerciseScreen: FC = () => {
                     progress={workoutProgress.progress}
                     position={workoutProgress.position}
                 />
-                {repRange && (
-                    <HStack style={styles.rangePill}>
-                        <Target size={theme.space(4)} color={theme.colors.accent} />
-                        <Text style={styles.rangePillText}>
-                            {t('training.repRange', { ns: 'screens', range: repRange })}
-                        </Text>
+                {targets.length > 0 && (
+                    <HStack style={styles.rangePills}>
+                        {targets.map((text) => (
+                            <HStack key={text} style={styles.rangePill}>
+                                <Target size={theme.space(4)} color={theme.colors.accent} />
+                                <Text style={styles.rangePillText}>{text}</Text>
+                            </HStack>
+                        ))}
                     </HStack>
                 )}
                 {exerciseInfo && <ExerciseNotes exercise={exerciseInfo.exercise} />}
@@ -468,7 +472,7 @@ const WorkoutExerciseScreen: FC = () => {
                         <Box style={styles.setsCard}>
                             <HStack style={styles.setsHeader}>
                                 <Box style={styles.setsHeaderCell(SET_COLUMNS.order)}>
-                                    <Text style={styles.setsHeaderText}>
+                                    <Text style={styles.setsHeaderText} numberOfLines={1}>
                                         {t('training.columns.set', { ns: 'screens' })}
                                     </Text>
                                 </Box>
@@ -527,6 +531,12 @@ const WorkoutExerciseScreen: FC = () => {
                                             activeStopwatchElapsedSeconds ?? null
                                         }
                                         previousSet={previousSets?.[index] ?? null}
+                                        weightCell={getWeightCell(
+                                            localItems,
+                                            index,
+                                            previousSets,
+                                            isRunning,
+                                        )}
                                         label={setLabels[index] ?? String(index + 1)}
                                         canComplete={canCompleteSet(item.id)}
                                         onComplete={handleCompleteFromRow}
@@ -580,6 +590,7 @@ const WorkoutExerciseScreen: FC = () => {
                 canCompleteSet={canCompleteSet}
                 onCompleteSet={handleCompleteFromKeypad}
                 repRange={repRange}
+                rirRange={rirRange}
             />
         </Box>
     );
