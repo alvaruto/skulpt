@@ -28,6 +28,48 @@
 
 <p align="center"><sub>Captures faites avec des données de démonstration.</sub></p>
 
+## Quickstart development
+
+**Requirements:** [Bun](https://bun.sh), JDK 17 and Android Studio, with these versions installed from **Settings › Languages & Frameworks › Android SDK** (tick **Show Package Details** to see them):
+
+- Android SDK Platform 36
+- Android SDK Build-Tools 36.0.0
+- NDK (Side by side) 27.1.12297006
+- CMake 3.22.1
+
+**First-time setup:**
+
+```sh
+cp .env.local.example .env.local
+bun install --frozen-lockfile
+```
+
+**In each new terminal** (macOS paths):
+
+```sh
+export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+```
+
+**First run:** start an emulator or connect a phone with USB debugging enabled, then build and install the app:
+
+```sh
+bun run android
+```
+
+**After a change:**
+
+| What changed | What to run |
+| --- | --- |
+| JS/TS (screens, styles, logic) | Nothing if the dev server is running: the app updates on save. Otherwise `bun run start`, then press `a`. Press `r` to reload. |
+| A package with native code, or Kotlin code in `modules/` | `bun run android` (after `bun install` if packages changed) |
+| Native config in `app.config.js` (plugins, permissions, icon, app name) | `bun run prebuild:android`, then `bun run android` |
+
+`prebuild:android` deletes and recreates `android/`. That folder is generated and ignored by git, so don't keep manual edits there.
+
+Before committing, run `bun run verify` (lint, type check and tests).
+
 ## Installer
 
 1. Sur ton téléphone Android, touche **Download APK** ci-dessus.
