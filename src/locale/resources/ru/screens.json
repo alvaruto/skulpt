@@ -398,6 +398,19 @@
                     "message": "Вот моё любимое приложение для записи тренировок: {{url}}"
                 }
             }
+        },
+        "data": {
+            "items": {
+                "importTrueLift": {
+                    "title": "Импорт из TrueLift (JSON)",
+                    "doneTitle": "Импорт завершён",
+                    "doneDescription": "Импортировано: тренировок — {{workouts}}, подходов — {{sets}}, взвешиваний — {{measurements}}, программ — {{routines}}.\nУпражнений создано: {{created}}, использовано существующих: {{reused}}.\nПропущено уже имеющихся тренировок: {{skipped}}.",
+                    "noneTitle": "Нечего импортировать",
+                    "noneDescription": "Всё содержимое этого файла уже есть в приложении.",
+                    "errorTitle": "Не удалось импортировать",
+                    "errorDescription": "Этот файл не похож на резервную копию TrueLift (.json)."
+                }
+            }
         }
     },
     "notifications": {
@@ -462,6 +475,46 @@
             "zone3": "Зона 3 — Кардио",
             "zone4": "Зона 4 — Пиковая",
             "zone5": "Зона 5 — Максимум"
+        }
+    },
+    "training": {
+        "columns": {
+            "rir": "RIR"
+        },
+        "keypad": {
+            "rir": "RIR",
+            "rirUnit": "RIR",
+            "rirTarget": "цель {{range}}"
+        },
+        "rir": "RIR {{value}}",
+        "rirTarget": "RIR {{range}}",
+        "weightLocked": "Один вес для всех подходов",
+        "notes": {
+            "title": "Общая заметка",
+            "add": "Добавить общую заметку",
+            "edit": "Изменить общую заметку",
+            "addShort": "Общая заметка"
+        },
+        "sessionNote": {
+            "title": "Заметка на сегодня",
+            "add": "Добавить заметку на сегодня",
+            "addShort": "Заметка на сегодня",
+            "edit": "Изменить заметку на сегодня",
+            "placeholder": "Как прошло?",
+            "previous": "{{date}}: {{note}}",
+            "past": "Заметка"
+        }
+    },
+    "routines": {
+        "editor": {
+            "rir": "RIR {{range}}",
+            "rirNone": "Целевой RIR",
+            "rirTitle": "Целевой RIR · {{name}}",
+            "rirHint": "Повторения в запасе: сколько ещё вы могли бы сделать. Сохраняется, если завершить подход, не указав RIR.",
+            "rirCustom": "Или задайте свой",
+            "rirMin": "Минимальный RIR",
+            "rirMax": "Максимальный RIR",
+            "rirClear": "Без целевого RIR"
         }
     }
 }

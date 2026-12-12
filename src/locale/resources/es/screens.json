@@ -393,6 +393,19 @@
                     "message": "Esta es mi app favorita para registrar entrenamientos: {{url}}"
                 }
             }
+        },
+        "data": {
+            "items": {
+                "importTrueLift": {
+                    "title": "Importar desde TrueLift (JSON)",
+                    "doneTitle": "Importación completada",
+                    "doneDescription": "{{workouts}} entreno(s), {{sets}} serie(s), {{measurements}} pesaje(s) y {{routines}} rutina(s) importados.\n{{created}} ejercicio(s) creado(s), {{reused}} reutilizado(s).\n{{skipped}} entreno(s) que ya estaban se han omitido.",
+                    "noneTitle": "Nada que importar",
+                    "noneDescription": "Todo el contenido de este archivo ya está en la app.",
+                    "errorTitle": "Error al importar",
+                    "errorDescription": "Este archivo no parece una copia de TrueLift (.json)."
+                }
+            }
         }
     },
     "notifications": {
@@ -457,6 +470,46 @@
             "zone3": "Zona 3 — Cardio",
             "zone4": "Zona 4 — Pico",
             "zone5": "Zona 5 — Máximo"
+        }
+    },
+    "training": {
+        "columns": {
+            "rir": "RIR"
+        },
+        "keypad": {
+            "rir": "RIR",
+            "rirUnit": "RIR",
+            "rirTarget": "objetivo {{range}}"
+        },
+        "rir": "RIR {{value}}",
+        "rirTarget": "RIR {{range}}",
+        "weightLocked": "Mismo peso en todas las series",
+        "notes": {
+            "title": "Nota general",
+            "add": "Añadir una nota general",
+            "edit": "Editar la nota general",
+            "addShort": "Nota general"
+        },
+        "sessionNote": {
+            "title": "Nota de hoy",
+            "add": "Añadir una nota de hoy",
+            "addShort": "Nota de hoy",
+            "edit": "Editar la nota de hoy",
+            "placeholder": "¿Qué tal ha ido?",
+            "previous": "{{date}}: {{note}}",
+            "past": "Nota"
+        }
+    },
+    "routines": {
+        "editor": {
+            "rir": "RIR {{range}}",
+            "rirNone": "RIR objetivo",
+            "rirTitle": "RIR objetivo · {{name}}",
+            "rirHint": "Repeticiones en reserva: cuántas más podrías haber hecho. Se guarda si completas una serie sin indicarlo.",
+            "rirCustom": "O elige el tuyo",
+            "rirMin": "RIR mínimo",
+            "rirMax": "RIR máximo",
+            "rirClear": "Sin RIR objetivo"
         }
     }
 }

@@ -393,6 +393,19 @@
                     "message": "यह मेरा पसंदीदा वर्कआउट लॉगिंग ऐप है: {{url}}"
                 }
             }
+        },
+        "data": {
+            "items": {
+                "importTrueLift": {
+                    "title": "TrueLift से आयात करें (JSON)",
+                    "doneTitle": "आयात पूरा हुआ",
+                    "doneDescription": "आयात किए गए: वर्कआउट {{workouts}}, सेट {{sets}}, वज़न माप {{measurements}}, रूटीन {{routines}}।\nव्यायाम: {{created}} बनाए गए, {{reused}} पहले से मौजूद।\nपहले से मौजूद {{skipped}} वर्कआउट छोड़े गए।",
+                    "noneTitle": "आयात करने के लिए कुछ नहीं",
+                    "noneDescription": "इस फ़ाइल की सारी जानकारी ऐप में पहले से है।",
+                    "errorTitle": "आयात विफल",
+                    "errorDescription": "यह फ़ाइल TrueLift बैकअप (.json) जैसी नहीं लगती।"
+                }
+            }
         }
     },
     "notifications": {
@@ -457,6 +470,46 @@
             "zone3": "ज़ोन 3 — कार्डियो",
             "zone4": "ज़ोन 4 — पीक",
             "zone5": "ज़ोन 5 — मैक्स"
+        }
+    },
+    "training": {
+        "columns": {
+            "rir": "RIR"
+        },
+        "keypad": {
+            "rir": "RIR",
+            "rirUnit": "RIR",
+            "rirTarget": "लक्ष्य {{range}}"
+        },
+        "rir": "RIR {{value}}",
+        "rirTarget": "RIR {{range}}",
+        "weightLocked": "सभी सेट के लिए एक ही वज़न",
+        "notes": {
+            "title": "सामान्य नोट",
+            "add": "सामान्य नोट जोड़ें",
+            "edit": "सामान्य नोट संपादित करें",
+            "addShort": "सामान्य नोट"
+        },
+        "sessionNote": {
+            "title": "आज का नोट",
+            "add": "आज का नोट जोड़ें",
+            "addShort": "आज का नोट",
+            "edit": "आज का नोट संपादित करें",
+            "placeholder": "कैसा रहा?",
+            "previous": "{{date}}: {{note}}",
+            "past": "नोट"
+        }
+    },
+    "routines": {
+        "editor": {
+            "rir": "RIR {{range}}",
+            "rirNone": "लक्ष्य RIR",
+            "rirTitle": "लक्ष्य RIR · {{name}}",
+            "rirHint": "रिज़र्व में रेप्स: आप और कितने रेप्स कर सकते थे। बिना RIR डाले सेट पूरा करने पर यही सहेजा जाता है।",
+            "rirCustom": "या अपना चुनें",
+            "rirMin": "न्यूनतम RIR",
+            "rirMax": "अधिकतम RIR",
+            "rirClear": "कोई लक्ष्य RIR नहीं"
         }
     }
 }

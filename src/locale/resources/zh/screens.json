@@ -391,6 +391,19 @@
                     "message": "这是我最喜欢的训练记录应用：{{url}}"
                 }
             }
+        },
+        "data": {
+            "items": {
+                "importTrueLift": {
+                    "title": "从 TrueLift 导入 (JSON)",
+                    "doneTitle": "导入完成",
+                    "doneDescription": "已导入 {{workouts}} 次训练、{{sets}} 组、{{measurements}} 条体重记录和 {{routines}} 个训练计划。\n新建 {{created}} 个动作，复用 {{reused}} 个。\n已跳过 {{skipped}} 次已存在的训练。",
+                    "noneTitle": "没有可导入的内容",
+                    "noneDescription": "此文件中的所有内容都已在应用中。",
+                    "errorTitle": "导入失败",
+                    "errorDescription": "此文件似乎不是 TrueLift 备份 (.json)。"
+                }
+            }
         }
     },
     "notifications": {
@@ -455,6 +468,46 @@
             "zone3": "区间 3 — 有氧",
             "zone4": "区间 4 — 峰值",
             "zone5": "区间 5 — 极限"
+        }
+    },
+    "training": {
+        "columns": {
+            "rir": "RIR"
+        },
+        "keypad": {
+            "rir": "RIR",
+            "rirUnit": "RIR",
+            "rirTarget": "目标 {{range}}"
+        },
+        "rir": "RIR {{value}}",
+        "rirTarget": "RIR {{range}}",
+        "weightLocked": "所有组使用相同重量",
+        "notes": {
+            "title": "通用备注",
+            "add": "添加通用备注",
+            "edit": "编辑通用备注",
+            "addShort": "通用备注"
+        },
+        "sessionNote": {
+            "title": "今日备注",
+            "add": "添加今日备注",
+            "addShort": "今日备注",
+            "edit": "编辑今日备注",
+            "placeholder": "感觉如何？",
+            "previous": "{{date}}：{{note}}",
+            "past": "备注"
+        }
+    },
+    "routines": {
+        "editor": {
+            "rir": "RIR {{range}}",
+            "rirNone": "目标 RIR",
+            "rirTitle": "目标 RIR · {{name}}",
+            "rirHint": "保留次数：你还能再做几次。完成一组时如未填写，则保存此目标。",
+            "rirCustom": "或自行设定",
+            "rirMin": "最小 RIR",
+            "rirMax": "最大 RIR",
+            "rirClear": "无目标 RIR"
         }
     }
 }

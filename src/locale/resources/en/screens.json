@@ -531,6 +531,15 @@
                     "emptyDescription": "No completed workout yet.",
                     "errorTitle": "Export failed",
                     "errorDescription": "The file could not be created."
+                },
+                "importTrueLift": {
+                    "title": "Import from TrueLift (JSON)",
+                    "doneTitle": "Import complete",
+                    "doneDescription": "{{workouts}} workout(s), {{sets}} set(s), {{measurements}} weigh-in(s) and {{routines}} routine(s) imported.\n{{created}} exercise(s) created, {{reused}} reused.\n{{skipped}} workout(s) already present were skipped.",
+                    "noneTitle": "Nothing to import",
+                    "noneDescription": "Everything in this file is already in the app.",
+                    "errorTitle": "Import failed",
+                    "errorDescription": "This file does not look like a TrueLift backup (.json)."
                 }
             },
             "busy": "Working…"
@@ -615,12 +624,12 @@
     },
     "training": {
         "notes": {
-            "title": "Machine settings",
-            "add": "Add machine settings",
+            "title": "General note",
+            "add": "Add a general note",
             "placeholder": "Gym A: seat 4, back 2\nGym B: seat 6",
             "hint": "One line per gym, e.g. \"Gym A: seat 4\". Tap a gym to highlight it.",
-            "edit": "Edit machine settings",
-            "addShort": "Note"
+            "edit": "Edit general note",
+            "addShort": "General note"
         },
         "previous": "Previous",
         "restBar": {
@@ -641,7 +650,10 @@
             "set": "Set {{number}}",
             "rep": "rep",
             "complete": "Complete set",
-            "target": "target {{range}}"
+            "target": "target {{range}}",
+            "rir": "RIR",
+            "rirUnit": "RIR",
+            "rirTarget": "target {{range}}"
         },
         "repRange": "{{range}} reps",
         "exercisePosition": "Exercise {{index}} of {{total}}",
@@ -650,12 +662,25 @@
             "set": "Set",
             "reps": "Reps",
             "time": "Time",
-            "distance": "Dist."
+            "distance": "Dist.",
+            "rir": "RIR"
         },
         "next": "Up next",
         "completeSet": "Complete set {{number}}",
         "setDone": "Set {{number}} done",
-        "elapsed": "Workout time {{time}}"
+        "elapsed": "Workout time {{time}}",
+        "rir": "RIR {{value}}",
+        "rirTarget": "RIR {{range}}",
+        "weightLocked": "Same weight for every set",
+        "sessionNote": {
+            "title": "Today's note",
+            "add": "Add a note for today",
+            "addShort": "Today's note",
+            "edit": "Edit today's note",
+            "placeholder": "How did it go?",
+            "previous": "{{date}}: {{note}}",
+            "past": "Note"
+        }
     },
     "routines": {
         "title": "Workouts",
@@ -731,7 +756,15 @@
             "rangeApply": "OK",
             "rangeClear": "No rep range",
             "rangeExact": "Enter exact reps",
-            "renamePlaceholder": "Exercise name"
+            "renamePlaceholder": "Exercise name",
+            "rir": "RIR {{range}}",
+            "rirNone": "Target RIR",
+            "rirTitle": "Target RIR · {{name}}",
+            "rirHint": "Reps in reserve: how many more you could have done. Saved when you complete a set without entering one.",
+            "rirCustom": "Or set your own",
+            "rirMin": "Minimum RIR",
+            "rirMax": "Maximum RIR",
+            "rirClear": "No target RIR"
         }
     }
 }

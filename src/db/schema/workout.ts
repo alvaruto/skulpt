@@ -71,6 +71,11 @@ export const workoutExercise = sqliteTable(
         /** Target rep range copied from the routine ("8-10"). Both null = no range. */
         repMin: integer('rep_min'),
         repMax: integer('rep_max'),
+        /** Target reps in reserve copied from the routine ("1-2"). Both null = no target. */
+        rirMin: integer('rir_min'),
+        rirMax: integer('rir_max'),
+        /** Note about this exercise in this workout only (exercise.userNotes is the general one). */
+        notes: text('notes'),
         createdAt: integer('created_at', { mode: 'timestamp_ms' })
             .notNull()
             .default(sql`(strftime('%s','now') * 1000)`),

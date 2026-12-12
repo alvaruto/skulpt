@@ -26,6 +26,7 @@ import m0021 from './0021_true_timeslip.sql';
 import m0022 from './0022_nifty_franklin_storm.sql';
 import m0023 from './0023_curved_scalphunter.sql';
 import m0024 from './0024_plain_gunslinger.sql';
+import m0025 from './0025_lying_maverick.sql';
 
   export default {
     journal,
@@ -54,7 +55,8 @@ m0020,
 m0021,
 m0022,
 m0023,
-m0024
+m0024,
+m0025
     }
   }
   

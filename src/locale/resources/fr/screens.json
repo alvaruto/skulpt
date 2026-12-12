@@ -531,6 +531,15 @@
                     "emptyDescription": "Aucune séance terminée pour l'instant.",
                     "errorTitle": "Export impossible",
                     "errorDescription": "Le fichier n'a pas pu être créé."
+                },
+                "importTrueLift": {
+                    "title": "Importer depuis TrueLift (JSON)",
+                    "doneTitle": "Import terminé",
+                    "doneDescription": "{{workouts}} séance(s), {{sets}} série(s), {{measurements}} pesée(s) et {{routines}} routine(s) importées.\n{{created}} exercice(s) créé(s), {{reused}} réutilisé(s).\n{{skipped}} séance(s) déjà présentes ignorées.",
+                    "noneTitle": "Rien à importer",
+                    "noneDescription": "Tout le contenu de ce fichier est déjà dans l'appli.",
+                    "errorTitle": "Import impossible",
+                    "errorDescription": "Ce fichier ne ressemble pas à une sauvegarde TrueLift (.json)."
                 }
             },
             "busy": "En cours…"
@@ -615,12 +624,12 @@
     },
     "training": {
         "notes": {
-            "title": "Réglages machine",
-            "add": "Ajouter les réglages machine",
+            "title": "Note générale",
+            "add": "Ajouter une note générale",
             "placeholder": "Salle A : siège 4, dossier 2\nSalle B : siège 6",
             "hint": "Une ligne par salle, ex. « Salle A : siège 4 ». Touche une salle pour la mettre en avant.",
-            "edit": "Modifier les réglages machine",
-            "addShort": "Note"
+            "edit": "Modifier la note générale",
+            "addShort": "Note générale"
         },
         "previous": "Précédent",
         "restBar": {
@@ -641,7 +650,10 @@
             "set": "Série {{number}}",
             "rep": "rép.",
             "complete": "Valider la série",
-            "target": "objectif {{range}}"
+            "target": "objectif {{range}}",
+            "rir": "RIR",
+            "rirUnit": "RIR",
+            "rirTarget": "objectif {{range}}"
         },
         "repRange": "{{range}} reps",
         "exercisePosition": "Exercice {{index}} sur {{total}}",
@@ -650,12 +662,25 @@
             "set": "Série",
             "reps": "Rép.",
             "time": "Temps",
-            "distance": "Dist."
+            "distance": "Dist.",
+            "rir": "RIR"
         },
         "next": "Ensuite",
         "completeSet": "Valider la série {{number}}",
         "setDone": "Série {{number}} validée",
-        "elapsed": "Durée de la séance {{time}}"
+        "elapsed": "Durée de la séance {{time}}",
+        "rir": "RIR {{value}}",
+        "rirTarget": "RIR {{range}}",
+        "weightLocked": "Même poids pour toutes les séries",
+        "sessionNote": {
+            "title": "Note du jour",
+            "add": "Ajouter une note du jour",
+            "addShort": "Note du jour",
+            "edit": "Modifier la note du jour",
+            "placeholder": "Comment ça s'est passé ?",
+            "previous": "{{date}} : {{note}}",
+            "past": "Note"
+        }
     },
     "routines": {
         "title": "Séances",
@@ -731,7 +756,15 @@
             "rangeApply": "OK",
             "rangeClear": "Pas de fourchette",
             "rangeExact": "Saisir un nombre exact de reps",
-            "renamePlaceholder": "Nom de l'exercice"
+            "renamePlaceholder": "Nom de l'exercice",
+            "rir": "RIR {{range}}",
+            "rirNone": "RIR cible",
+            "rirTitle": "RIR cible · {{name}}",
+            "rirHint": "Répétitions en réserve : combien tu aurais encore pu en faire. Enregistré si tu valides une série sans en saisir.",
+            "rirCustom": "Ou choisis-le toi-même",
+            "rirMin": "RIR minimum",
+            "rirMax": "RIR maximum",
+            "rirClear": "Pas de RIR cible"
         }
     }
 }

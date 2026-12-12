@@ -37,6 +37,9 @@ export const routineExercise = sqliteTable(
         /** Target rep range for working sets ("8-10"). Both null = no range. */
         repMin: integer('rep_min'),
         repMax: integer('rep_max'),
+        /** Target reps in reserve for working sets ("1-2"). Both null = no target. */
+        rirMin: integer('rir_min'),
+        rirMax: integer('rir_max'),
         createdAt: integer('created_at', { mode: 'timestamp_ms' })
             .notNull()
             .default(sql`(strftime('%s','now') * 1000)`),
