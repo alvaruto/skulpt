@@ -1,8 +1,9 @@
 # SPEC: RIR-Driven Progression Engine
 
-**Status:** Draft v0.5 · **Owner:** TBD · **Last updated:** 2026-12-20
+**Status:** Draft v0.6 · **Owner:** TBD · **Last updated:** 2026-12-20
 
 **Changelog**
+- v0.6: Q11 answered (D11): routine rep and RIR fields are filled in from the engine. §3 says where an exercise's class comes from.
 - v0.5: Q7 and Q8 answered (D7, D8). Break reductions are now "whichever cuts more" of a percentage and a step count (§6.5, §6.5.2). No open questions left.
 - v0.4: Answered Q1–Q6, Q9, Q10 (see §13 decisions log). Removed double steps; `MISS_LIMIT` = 4 as an engine constant; state per exercise; scope is the current session only. Added §6.4.1 (coarse steps explained) and §6.5.1 (evidence for the break thresholds).
 - v0.3: A logged weight more than 10 % away from the prescription now needs user confirmation before the engine rebases (§6.1 confirmation flow).
@@ -439,9 +440,7 @@ Worked example for #10: RTF_old = 8 + 4 = 12. RTF_new = (80 / 82.5) · 42 − 30
 
 ## 12. Open questions / decisions needed
 
-Question numbers are kept stable: an answered question moves to §13 with the same number (Q5 → D5).
-
-- **Q11. Routine rep ranges vs exercise config.** `routine_exercise` and `workout_exercise` already store `rep_min/rep_max/rir_min/rir_max` per routine, while D6 says the config is per exercise. Does a routine's range override the exercise config for that workout, or do the routine fields become display only, filled from the engine?
+None at the moment. Question numbers are kept stable: an answered question moves to §13 with the same number (Q5 → D5).
 
 ---
 
@@ -459,6 +458,7 @@ Question numbers are kept stable: an answered question moves to §13 with the sa
 | D8 | Break reductions take **whichever cuts more**: 14–27 days max(5 %, 1 step), 28+ days max(10 %, 2 steps). Thresholds 14 / 28 days. | Cutting too much is the cheaper mistake, because RIR feedback wins it back in a few sessions. The 28-day threshold follows the detraining literature (§6.5.1, §6.5.2). |
 | D9 | No larger steps for beginners on lower-body compounds; standard steps for everyone. | Beginners progress fast anyway; spending a few sessions learning the movement beats risking injury. |
 | D10 | Learning `k_epley` per user and exercise from logged sets (least squares on reps vs load at known RIR) is planned for **v2**. | Epley's constant varies between people and exercises. |
+| D11 | The `rep_min/rep_max/rir_min/rir_max` fields on `routine_exercise` and `workout_exercise` are **filled in from the engine**, for display; the user doesn't edit them there. The exercise's settings (§4, `exercise_progression`) are the only place a rep range or RIR target is set. Follow-ups for the engine work: the routine editor stops editing these fields (it can link to the exercise's settings instead), and the TrueLift import must decide what to do with the ranges it brings. | One source of truth per exercise, as D6 requires. A routine-level range could disagree with the exercise's own progression state. |
 | — | Warm-up sets are never logged. | They don't drive hypertrophy and only clutter the data (v0.2). |
 | — | RIR calibration (AMRAP checks) is out of scope for the engine. | Separate responsibility; the engine may later accept its result (v0.2). |
 | — | A logged weight more than 10 % from the prescription needs user confirmation before the engine rebases. | Large differences are more likely logging errors (v0.3). |
