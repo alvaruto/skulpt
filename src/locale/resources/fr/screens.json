@@ -766,5 +766,28 @@
             "rirMax": "RIR maximum",
             "rirClear": "Pas de RIR cible"
         }
+    },
+    "progression": {
+        "reason": {
+            "START": "Premier passage : choisis ta charge, vise {{next}} reps.",
+            "REP_UP": "{{sets}} séries à {{reps}} reps avec RIR ≥ 2 → vise {{next}}.",
+            "LOAD_UP": "Haut de fourchette ({{reps}}) avec RIR ≥ 2 → +{{step}} {{unit}}, vise {{next}}.",
+            "HOLD_RIR": "Reps faites, mais RIR {{rir}} sur la série la plus dure → on refait.",
+            "HOLD_NO_RIR": "Reps faites, mais RIR non noté → on refait. Note le RIR pour progresser.",
+            "MISS": "Reps manquées → on refait ({{misses}}/{{limit}} avant décharge).",
+            "DELOAD": "{{misses}} échecs d'affilée → décharge à {{load}} {{unit}}.",
+            "COARSE_STEP": "La charge suivante coûte ~{{cost}} reps → monte d'abord à {{next}} reps. Des micro-disques aideraient.",
+            "COARSE_STEP_FORCED": "Assez de reps accumulées → charge suivante, vise {{next}}.",
+            "NO_DATA": "Séance incomplète → même objectif.",
+            "NEEDS_CONFIRMATION": "Tu as noté {{logged}} {{unit}}, le plan était {{planned}} {{unit}}.",
+            "GAP_MINOR": "{{days}} jours sans cet exercice → reprise à {{load}} {{unit}}.",
+            "GAP_MAJOR": "{{days}} jours sans cet exercice → reprise à {{load}} {{unit}}."
+        },
+        "confirm": {
+            "title": "Nouveau poids de travail ?",
+            "message": "Tu as noté {{logged}} {{unit}}, le plan était {{planned}} {{unit}}. Repartir de {{logged}} {{unit}} pour la suite ?",
+            "yes": "Oui, utiliser {{logged}} {{unit}}",
+            "no": "Non, corriger"
+        }
     }
 }

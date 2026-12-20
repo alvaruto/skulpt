@@ -766,5 +766,28 @@
             "rirMax": "Maximum RIR",
             "rirClear": "No target RIR"
         }
+    },
+    "progression": {
+        "reason": {
+            "START": "First time: pick your weight, aim for {{next}} reps.",
+            "REP_UP": "All {{sets}} sets hit {{reps}} reps with RIR ≥ 2 → aim for {{next}}.",
+            "LOAD_UP": "Top of the range ({{reps}}) with RIR ≥ 2 → +{{step}} {{unit}}, aim for {{next}}.",
+            "HOLD_RIR": "Reps hit, but the hardest set was RIR {{rir}} → repeat.",
+            "HOLD_NO_RIR": "Reps hit, but RIR wasn't logged → repeat. Log RIR to progress.",
+            "MISS": "Missed reps → repeat ({{misses}}/{{limit}} before deload).",
+            "DELOAD": "{{misses}} misses in a row → deload to {{load}} {{unit}}.",
+            "COARSE_STEP": "The next weight up costs ~{{cost}} reps → build to {{next}} reps first. Microplates would help.",
+            "COARSE_STEP_FORCED": "Enough reps built up → next weight, aim for {{next}}.",
+            "NO_DATA": "Session incomplete → same target.",
+            "NEEDS_CONFIRMATION": "You logged {{logged}} {{unit}}, but the plan was {{planned}} {{unit}}.",
+            "GAP_MINOR": "{{days}} days since this exercise → back at {{load}} {{unit}}.",
+            "GAP_MAJOR": "{{days}} days since this exercise → back at {{load}} {{unit}}."
+        },
+        "confirm": {
+            "title": "New working weight?",
+            "message": "You logged {{logged}} {{unit}}, but the plan was {{planned}} {{unit}}. Continue from {{logged}} {{unit}}?",
+            "yes": "Yes, use {{logged}} {{unit}}",
+            "no": "No, fix it"
+        }
     }
 }

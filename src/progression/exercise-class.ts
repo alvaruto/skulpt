@@ -25,7 +25,9 @@ export interface ResolvedExerciseClass {
     source: ExerciseClassSource;
 }
 
-export type ResolvableExercise = Pick<ExerciseSelect, 'id'> & ClassifiableExercise;
+export type ResolvableExercise = Pick<ExerciseSelect, 'id'> &
+    ClassifiableExercise &
+    Partial<Pick<ExerciseSelect, 'weightUnits'>>;
 
 type UserProgression = Partial<Omit<ExerciseProgressionSelect, 'exerciseId'>> | null | undefined;
 
@@ -72,9 +74,13 @@ export const resolveProgressionConfig = (
     const resolved = resolveExerciseClass(exercise, user);
     if (!resolved) return null;
 
+    const classDefaults = CLASS_DEFAULTS[resolved.exerciseClass];
     const base: ProgressionConfig = {
         ...COMMON_DEFAULTS,
-        ...CLASS_DEFAULTS[resolved.exerciseClass],
+        ...classDefaults,
+        // Loads are in thousandths of the exercise's unit: 2.5 kg steps become 5 lb steps.
+        loadStepG:
+            exercise.weightUnits === 'lb' ? classDefaults.loadStepG * 2 : classDefaults.loadStepG,
         exerciseClass: resolved.exerciseClass,
     };
     const u = user ?? {};

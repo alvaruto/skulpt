@@ -106,4 +106,12 @@ describe('resolveProgressionConfig', () => {
             kEpley: 30,
         });
     });
+
+    it('doubles the default step for pound exercises (2.5 kg → 5 lb)', () => {
+        expect(resolveProgressionConfig({ ...bench, weightUnits: 'lb' })?.loadStepG).toBe(5000);
+        expect(
+            resolveProgressionConfig({ ...bench, weightUnits: 'lb' }, { loadStepG: 2500 })
+                ?.loadStepG,
+        ).toBe(2500);
+    });
 });

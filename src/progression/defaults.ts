@@ -16,6 +16,7 @@ export interface ProgressionConfig {
     repMax: number;
     targetRir: number;
     progressRir: number;
+    /** Thousandths of the exercise's unit (grams for kg). Defaults below are for kg. */
     loadStepG: number;
     rebaseConfirmPct: number;
     landingTolerance: number;

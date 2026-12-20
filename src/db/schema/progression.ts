@@ -20,7 +20,7 @@ export const exerciseProgression = sqliteTable('exercise_progression', {
     repMax: integer('rep_max'),
     targetRir: integer('target_rir'),
     progressRir: integer('progress_rir'),
-    /** Integer grams (SPEC §5). */
+    /** Thousandths of the exercise's weight unit: grams for kg, milli-pounds for lb (SPEC §5). */
     loadStepG: integer('load_step_g'),
     rebaseConfirmPct: real('rebase_confirm_pct'),
     landingTolerance: integer('landing_tolerance'),
