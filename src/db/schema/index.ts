@@ -6,3 +6,4 @@ export * from './app-review';
 export * from './relations';
 export * from './measurement';
 export * from './routine';
+export * from './progression';

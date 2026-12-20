@@ -1,0 +1,23 @@
+CREATE TABLE `exercise_progression` (
+	`exercise_id` text(21) PRIMARY KEY NOT NULL,
+	`exercise_class` text,
+	`sets` integer,
+	`rep_min` integer,
+	`rep_max` integer,
+	`target_rir` integer,
+	`progress_rir` integer,
+	`load_step_g` integer,
+	`rebase_confirm_pct` real,
+	`landing_tolerance` integer,
+	`rep_overflow` integer,
+	`deload_pct` real,
+	`gap_days_minor` integer,
+	`gap_pct_minor` real,
+	`gap_steps_minor` integer,
+	`gap_days_major` integer,
+	`gap_pct_major` real,
+	`gap_steps_major` integer,
+	`k_epley` real,
+	`created_at` integer DEFAULT (strftime('%s','now') * 1000) NOT NULL,
+	`updated_at` integer DEFAULT (strftime('%s','now') * 1000) NOT NULL
+);

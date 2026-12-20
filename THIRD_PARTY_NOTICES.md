@@ -18,6 +18,9 @@ https://github.com/hasaneyldrm/exercises-dataset, used under the MIT License:
 >
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
 
+The progression classes (`assets/data/exercise-class-overrides.json` and the rules in
+`src/progression/classify.ts`) are this project's own work, not part of the dataset.
+
 The dataset's images and GIFs (© Gym visual — https://gymvisual.com/) are **not** included:
 they are not covered by the MIT license.
 

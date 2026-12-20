@@ -1,0 +1,31 @@
+{
+    "version": 1,
+    "about": "Progression classes (SPEC §3) for catalogue exercises where the rules in src/progression/classify.ts are wrong. Keyed by catalogue id; 'name' must match the catalogue so a regenerated catalogue can't silently shift ids. Only exceptions belong here: an entry equal to the rule-based class fails the tests.",
+    "overrides": {
+        "exds00000000000000036": {
+            "class": "compound",
+            "name": "Barbell Decline Wide-Grip Press",
+            "reason": "A barbell bench press variant; the name lacks the word 'bench'."
+        },
+        "exds00000000000000052": {
+            "class": "secondary",
+            "name": "Barbell Jm Bench Press",
+            "reason": "A triceps exercise, not a heavy press."
+        },
+        "exds00000000000000518": {
+            "class": "secondary",
+            "name": "Kettlebell Alternating Hang Clean",
+            "reason": "Tagged forearms, but it's a full-body kettlebell lift."
+        },
+        "exds00000000000000830": {
+            "class": "secondary",
+            "name": "Weighted Bench Dip",
+            "reason": "Bench dips are a triceps exercise, unlike parallel-bar dips."
+        },
+        "exds00000000000001754": {
+            "class": "secondary",
+            "name": "Weighted Three Bench Dips",
+            "reason": "Bench dips are a triceps exercise, unlike parallel-bar dips."
+        }
+    }
+}

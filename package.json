@@ -18,7 +18,8 @@
         "release:ios": "eas build --platform ios --profile production --clear-cache --auto-submit",
         "release:android": "eas build --platform android --profile production --clear-cache --auto-submit",
         "update:all": "eas update --channel production --environment production && npx sentry-expo-upload-sourcemaps dist",
-        "locale": "tsx ./scripts/translations.ts"
+        "locale": "tsx ./scripts/translations.ts",
+        "exercise-classes": "tsx ./scripts/exercise-classes.ts"
     },
     "jest": {
         "preset": "jest-expo",
