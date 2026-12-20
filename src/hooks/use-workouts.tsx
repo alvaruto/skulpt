@@ -63,6 +63,7 @@ import {
 import { getPrimaryAnchorMuscleValue } from '@/constants/muscles';
 import { getWorkoutOverviewExerciseMetaRows } from '@/crud/workout/home';
 import { waitForIdle } from '@/helpers/idle';
+import { PROGRESSION_KEY } from '@/hooks/use-progression';
 
 export const deleteWorkoutMutationKey = ['delete-workout'] as const;
 
@@ -259,6 +260,8 @@ const invalidateWorkoutSetDerivedQueries = (queryClient: ReturnType<typeof useQu
     queryClient.invalidateQueries({ queryKey: ['workout-day-summary'] });
     queryClient.invalidateQueries({ queryKey: ['workouts-overview-meta'] });
     queryClient.invalidateQueries({ queryKey: ['exercise-history'] });
+    // Prescriptions are replayed from logged sets: any change to them can move the next one.
+    queryClient.invalidateQueries({ queryKey: PROGRESSION_KEY });
 };
 
 export const useUpdateWorkout = () => {
@@ -300,6 +303,7 @@ export const useDeleteWorkout = () => {
             return { ...result, exerciseLibrary };
         },
         onSuccess: (result, workoutId) => {
+            queryClient.invalidateQueries({ queryKey: PROGRESSION_KEY });
             queryClient.removeQueries({ queryKey: ['workout', workoutId], exact: true });
             queryClient.removeQueries({ queryKey: ['workout-details', workoutId], exact: true });
             queryClient.removeQueries({ queryKey: ['workout-exercises', workoutId], exact: true });
@@ -541,6 +545,7 @@ export const useUpdateWorkoutExercise = () => {
             });
             queryClient.invalidateQueries({ queryKey: ['workouts-overview-meta'] });
             queryClient.invalidateQueries({ queryKey: ['workout-details', data.workoutId] });
+            queryClient.invalidateQueries({ queryKey: PROGRESSION_KEY });
         },
     });
 };

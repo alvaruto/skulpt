@@ -501,15 +501,6 @@
         }
     },
     "routines": {
-        "editor": {
-            "rir": "RIR {{range}}",
-            "rirNone": "RIR objetivo",
-            "rirTitle": "RIR objetivo · {{name}}",
-            "rirHint": "Repeticiones en reserva: cuántas más podrías haber hecho. Se guarda si completas una serie sin indicarlo.",
-            "rirCustom": "O elige el tuyo",
-            "rirMin": "RIR mínimo",
-            "rirMax": "RIR máximo",
-            "rirClear": "Sin RIR objetivo"
-        }
+        "editor": {}
     }
 }

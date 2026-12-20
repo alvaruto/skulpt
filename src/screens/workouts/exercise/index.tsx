@@ -38,6 +38,7 @@ import { resolveRestTime } from '@/stores/rest-settings';
 import { useTranslation } from 'react-i18next';
 import { ExerciseNotes } from '@/components/layout/exercise-notes';
 import { SessionNote } from '@/components/layout/session-note';
+import { ProgressionReason } from '@/components/layout/progression-reason';
 import { Keypad, KEYPAD_HEIGHT } from '@/components/overlays/keypad';
 import {
     KeypadTarget,
@@ -462,6 +463,12 @@ const WorkoutExerciseScreen: FC = () => {
                             </HStack>
                         ))}
                     </HStack>
+                )}
+                {exerciseInfo && workoutDetails?.workout.status !== 'completed' && (
+                    <ProgressionReason
+                        exercise={exerciseInfo.exercise}
+                        workoutExercise={exerciseInfo.workoutExercise}
+                    />
                 )}
                 {exerciseInfo && <ExerciseNotes exercise={exerciseInfo.exercise} />}
                 {exerciseInfo && <SessionNote workoutExercise={exerciseInfo.workoutExercise} />}

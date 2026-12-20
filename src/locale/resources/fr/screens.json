@@ -746,25 +746,10 @@
             "discard": "Abandonner",
             "keep": "Continuer",
             "emptyExercises": "Ajoute des exercices à cette séance.",
-            "range": "Reps {{range}}",
-            "rangeNone": "Fourchette de reps",
-            "rangeTitle": "Fourchette · {{name}}",
-            "rangeHint": "Affichée pendant la séance à la place des reps à faire",
-            "rangeCustom": "Ou choisis-la toi-même",
-            "rangeMin": "Minimum de reps",
-            "rangeMax": "Maximum de reps",
-            "rangeApply": "OK",
-            "rangeClear": "Pas de fourchette",
-            "rangeExact": "Saisir un nombre exact de reps",
             "renamePlaceholder": "Nom de l'exercice",
-            "rir": "RIR {{range}}",
-            "rirNone": "RIR cible",
-            "rirTitle": "RIR cible · {{name}}",
-            "rirHint": "Répétitions en réserve : combien tu aurais encore pu en faire. Enregistré si tu valides une série sans en saisir.",
-            "rirCustom": "Ou choisis-le toi-même",
-            "rirMin": "RIR minimum",
-            "rirMax": "RIR maximum",
-            "rirClear": "Pas de RIR cible"
+            "next": "Prochaine : {{load}} {{unit}} × {{reps}} · RIR {{rir}}",
+            "nextNoLoad": "Prochaine : {{reps}} reps · RIR {{rir}}, choisis ta charge",
+            "prescribed": "Charge proposée par la progression"
         }
     },
     "progression": {

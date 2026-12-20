@@ -28,6 +28,7 @@ import m0023 from './0023_curved_scalphunter.sql';
 import m0024 from './0024_plain_gunslinger.sql';
 import m0025 from './0025_lying_maverick.sql';
 import m0026 from './0026_common_eternity.sql';
+import m0027 from './0027_serious_lockjaw.sql';
 
   export default {
     journal,
@@ -58,7 +59,8 @@ m0022,
 m0023,
 m0024,
 m0025,
-m0026
+m0026,
+m0027
     }
   }
   

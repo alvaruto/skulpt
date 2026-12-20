@@ -501,15 +501,6 @@
         }
     },
     "routines": {
-        "editor": {
-            "rir": "RIR {{range}}",
-            "rirNone": "लक्ष्य RIR",
-            "rirTitle": "लक्ष्य RIR · {{name}}",
-            "rirHint": "रिज़र्व में रेप्स: आप और कितने रेप्स कर सकते थे। बिना RIR डाले सेट पूरा करने पर यही सहेजा जाता है।",
-            "rirCustom": "या अपना चुनें",
-            "rirMin": "न्यूनतम RIR",
-            "rirMax": "अधिकतम RIR",
-            "rirClear": "कोई लक्ष्य RIR नहीं"
-        }
+        "editor": {}
     }
 }

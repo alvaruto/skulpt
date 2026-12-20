@@ -499,15 +499,6 @@
         }
     },
     "routines": {
-        "editor": {
-            "rir": "RIR {{range}}",
-            "rirNone": "目标 RIR",
-            "rirTitle": "目标 RIR · {{name}}",
-            "rirHint": "保留次数：你还能再做几次。完成一组时如未填写，则保存此目标。",
-            "rirCustom": "或自行设定",
-            "rirMin": "最小 RIR",
-            "rirMax": "最大 RIR",
-            "rirClear": "无目标 RIR"
-        }
+        "editor": {}
     }
 }

@@ -29,7 +29,13 @@ import {
     getTopLevelMuscleValues,
 } from '@/constants/muscles';
 import { isRestFinalized } from '@/helpers/rest';
-import { lockSetWeights } from '@/helpers/weight-lock';
+import { isWeightLockedType, lockSetWeights } from '@/helpers/weight-lock';
+import {
+    getPrescriptions,
+    prescribedSetWeight,
+    prescriptionFields,
+    type ExercisePrescription,
+} from '@/services/progression';
 
 import { queueSyncOperation, queueSyncOperations } from '../sync';
 import { getExerciseSets, lockWorkoutExerciseWeights, updateExerciseSet } from '../exercise';
@@ -998,8 +1004,17 @@ export const duplicateWorkout = async (
 
         const workoutExerciseRows: BulkWorkoutExerciseRow[] = [];
         const exerciseSetRows: BulkExerciseSetRow[] = [];
+        // A copy still to do follows the progression engine; a copy logged as done keeps its values.
+        const prescriptions =
+            mode === 'completed'
+                ? new Map<string, ExercisePrescription>()
+                : await getPrescriptions(
+                      originalWorkout.exercises.map((e) => e.workoutExercise.exerciseId),
+                      now,
+                  );
 
         for (const exerciseData of originalWorkout.exercises) {
+            const prescription = prescriptions.get(exerciseData.workoutExercise.exerciseId);
             const originalWorkoutExercise = exerciseData.workoutExercise;
             const originalSets =
                 mode === 'now' ? lockSetWeights(exerciseData.sets) : exerciseData.sets;
@@ -1016,10 +1031,17 @@ export const duplicateWorkout = async (
                 exerciseId: originalWorkoutExercise.exerciseId,
                 groupId: newGroupId,
                 orderInGroup: originalWorkoutExercise.orderInGroup,
-                repMin: originalWorkoutExercise.repMin,
-                repMax: originalWorkoutExercise.repMax,
-                rirMin: originalWorkoutExercise.rirMin,
-                rirMax: originalWorkoutExercise.rirMax,
+                ...(prescription
+                    ? prescriptionFields(
+                          prescription,
+                          originalSets.filter((set) => isWeightLockedType(set.type)).length,
+                      )
+                    : {
+                          repMin: originalWorkoutExercise.repMin,
+                          repMax: originalWorkoutExercise.repMax,
+                          rirMin: originalWorkoutExercise.rirMin,
+                          rirMax: originalWorkoutExercise.rirMax,
+                      }),
                 createdAt,
                 updatedAt: createdAt,
             });
@@ -1056,9 +1078,16 @@ export const duplicateWorkout = async (
                     order: safeOrder,
                     type: originalSet.type,
                     round: originalSet.round,
-                    weight: originalSet.weight,
+                    weight:
+                        prescription && isWeightLockedType(originalSet.type)
+                            ? prescribedSetWeight(prescription, originalSet.type)
+                            : originalSet.weight,
                     weightUnits: exerciseData.exercise.weightUnits,
-                    reps: originalSet.reps,
+                    // Prescribed working sets start empty so the rep target shows.
+                    reps:
+                        prescription && isWeightLockedType(originalSet.type)
+                            ? null
+                            : originalSet.reps,
                     time: originalSet.time,
                     distance: originalSet.distance,
                     distanceUnits: exerciseData.exercise.distanceUnits,

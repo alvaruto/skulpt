@@ -746,25 +746,10 @@
             "discard": "Discard",
             "keep": "Keep editing",
             "emptyExercises": "Add exercises to this workout.",
-            "range": "Reps {{range}}",
-            "rangeNone": "Rep range",
-            "rangeTitle": "Rep range · {{name}}",
-            "rangeHint": "Shown during the workout instead of a rep target",
-            "rangeCustom": "Or set your own",
-            "rangeMin": "Minimum reps",
-            "rangeMax": "Maximum reps",
-            "rangeApply": "OK",
-            "rangeClear": "No rep range",
-            "rangeExact": "Enter exact reps",
             "renamePlaceholder": "Exercise name",
-            "rir": "RIR {{range}}",
-            "rirNone": "Target RIR",
-            "rirTitle": "Target RIR · {{name}}",
-            "rirHint": "Reps in reserve: how many more you could have done. Saved when you complete a set without entering one.",
-            "rirCustom": "Or set your own",
-            "rirMin": "Minimum RIR",
-            "rirMax": "Maximum RIR",
-            "rirClear": "No target RIR"
+            "next": "Next: {{load}} {{unit}} × {{reps}} · RIR {{rir}}",
+            "nextNoLoad": "Next: {{reps}} reps · RIR {{rir}}, pick your weight",
+            "prescribed": "Weight set by the progression"
         }
     },
     "progression": {

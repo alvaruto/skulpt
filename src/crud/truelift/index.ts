@@ -252,15 +252,11 @@ export const importTrueLiftBackup = async (content: string): Promise<TrueLiftImp
             key: nanoid(),
             exerciseId: exercises.get(normalizeExerciseName(planned.name))!,
             restTime: planned.restTime,
-            repMin: planned.reps.min,
-            repMax: planned.reps.max,
-            rirMin: planned.rir.min,
-            rirMax: planned.rir.max,
-            // No weight: last time's weight shows instead.
+            // The plan's rep and RIR targets are dropped: the progression engine sets them
+            // from the exercise class (SPEC D11). Only the number of sets is kept.
             sets: Array.from({ length: planned.sets }, () => ({
                 key: nanoid(),
                 type: 'working' as const,
-                weight: null,
                 reps: null,
                 time: null,
                 distance: null,

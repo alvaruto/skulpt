@@ -32,7 +32,13 @@ import {
 import { useFilterStore, hasActiveFilters, countActiveFilters } from '@/stores/filter';
 import { useShallow } from 'zustand/shallow';
 import { useRoutineDraftStore } from '@/stores/routine-draft';
-import { lockSetWeights } from '@/helpers/weight-lock';
+import { isWeightLockedType, lockSetWeights } from '@/helpers/weight-lock';
+import {
+    getPrescriptions,
+    prescribedSetWeight,
+    prescriptionFields,
+    type ExercisePrescription,
+} from '@/services/progression';
 
 type SelectedList = string[];
 
@@ -244,6 +250,10 @@ const SelectExercisesScreen: FC = () => {
                         await getLastExerciseSetsByExerciseId(exerciseId);
                 }),
             );
+            // Sets still to do follow the progression engine; a completed workout keeps last time's.
+            const prescriptions = completedSetDefaults
+                ? new Map<string, ExercisePrescription>()
+                : await getPrescriptions(uniqueExerciseIds);
 
             for (let idx = 0; idx < selected.length; idx += 1) {
                 const exerciseId = selected[idx];
@@ -256,14 +266,46 @@ const SelectExercisesScreen: FC = () => {
                 const groupId = singleGroup.id;
                 const orderInGroup = 0;
 
+                const prescription = prescriptions.get(exerciseId);
+                const lastSets = prevSetsByExerciseId[exerciseId];
+                const lastWorking = (lastSets ?? []).filter((s) => isWeightLockedType(s.type));
+
                 const created = await createWorkoutExercise.mutateAsync({
                     workoutId,
                     exerciseId,
                     groupId,
                     orderInGroup: orderInGroup ?? 0,
+                    ...(prescription
+                        ? prescriptionFields(
+                              prescription,
+                              lastWorking.length || prescription.defaultSets,
+                          )
+                        : {}),
                 });
 
-                const lastSets = prevSetsByExerciseId[exerciseId];
+                if (prescription && lastWorking.length === 0) {
+                    // First time (or only warm-ups last time): the engine's number of sets.
+                    await Promise.all(
+                        Array.from({ length: prescription.defaultSets }, (_, orderIndex) =>
+                            createExerciseSet.mutateAsync({
+                                workoutId,
+                                analyticsSource: 'exercise_seed',
+                                workoutExerciseId: created.id,
+                                order: orderIndex,
+                                type: 'working',
+                                weight: prescription.load,
+                                reps: null,
+                                time: null,
+                                distance: null,
+                                rpe: null,
+                                restTime: null,
+                                round: orderIndex,
+                            }),
+                        ),
+                    );
+                    continue;
+                }
+
                 const prevSets =
                     lastSets && workout?.status === 'in_progress'
                         ? lockSetWeights(lastSets)
@@ -277,8 +319,15 @@ const SelectExercisesScreen: FC = () => {
                                 workoutExerciseId: created.id,
                                 order: orderIndex,
                                 type: s.type,
-                                weight: s.weight ?? null,
-                                reps: s.reps ?? null,
+                                // Prescribed working sets: the engine's load, reps left to the target.
+                                weight:
+                                    prescription && isWeightLockedType(s.type)
+                                        ? prescribedSetWeight(prescription, s.type)
+                                        : (s.weight ?? null),
+                                reps:
+                                    prescription && isWeightLockedType(s.type)
+                                        ? null
+                                        : (s.reps ?? null),
                                 time: s.time ?? null,
                                 distance: s.distance ?? null,
                                 // Effort is measured on the day: sets still to do start blank.

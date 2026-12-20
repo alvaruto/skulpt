@@ -34,12 +34,6 @@ export const routineExercise = sqliteTable(
         order: integer('order').notNull(),
         /** Rest after each set in seconds. null = the default from Settings > Rest timer, 0 = none. */
         restTime: integer('rest_time'),
-        /** Target rep range for working sets ("8-10"). Both null = no range. */
-        repMin: integer('rep_min'),
-        repMax: integer('rep_max'),
-        /** Target reps in reserve for working sets ("1-2"). Both null = no target. */
-        rirMin: integer('rir_min'),
-        rirMax: integer('rir_max'),
         createdAt: integer('created_at', { mode: 'timestamp_ms' })
             .notNull()
             .default(sql`(strftime('%s','now') * 1000)`),
@@ -62,7 +56,8 @@ export const routineSet = sqliteTable(
         })
             .notNull()
             .default('working'),
-        weight: real('weight'),
+        // No weight: the progression engine prescribes it per exercise (SPEC D11).
+        /** Reps, for exercises the engine doesn't manage (bodyweight); ignored otherwise. */
         reps: integer('reps'),
         time: integer('time'),
         distance: real('distance'),

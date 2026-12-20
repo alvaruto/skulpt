@@ -12,28 +12,23 @@ import {
     RoutineSetSelect,
 } from '@/db/schema/routine';
 import { nanoid } from '@/helpers/nanoid';
-import { lockSetWeights } from '@/helpers/weight-lock';
+import { isWeightLockedType } from '@/helpers/weight-lock';
+import { getPrescriptions, prescribedSetWeight, prescriptionFields } from '@/services/progression';
 import { storage } from '@/storage';
 
 import { createWorkout } from '../workout';
 import { getPreviousExerciseSets } from '../workout/previous';
 import { getCurrentUser } from '../user';
 
-export type RoutineSetDraft = Pick<
-    RoutineSetSelect,
-    'type' | 'weight' | 'reps' | 'time' | 'distance'
-> & { key: string };
+/** Weights live per exercise (progression engine), so a routine set has none (SPEC D11). */
+export type RoutineSetDraft = Pick<RoutineSetSelect, 'type' | 'reps' | 'time' | 'distance'> & {
+    key: string;
+};
 
 export type RoutineExerciseDraft = {
     key: string;
     exerciseId: string;
     restTime: number | null;
-    /** Target rep range for working sets; both null = none. */
-    repMin: number | null;
-    repMax: number | null;
-    /** Target reps in reserve for working sets; both null = none. */
-    rirMin: number | null;
-    rirMax: number | null;
     sets: RoutineSetDraft[];
 };
 
@@ -170,20 +165,15 @@ export const saveRoutine = async (
             exerciseId: ex.exerciseId,
             order: index,
             restTime: ex.restTime,
-            repMin: ex.repMin,
-            repMax: ex.repMax,
-            rirMin: ex.rirMin,
-            rirMax: ex.rirMax,
             createdAt: now,
             updatedAt: now,
         }));
         const setRows = exercises.flatMap((ex, index) =>
-            lockSetWeights(ex.sets).map((set, setIndex) => ({
+            ex.sets.map((set, setIndex) => ({
                 id: nanoid(),
                 routineExerciseId: exerciseRows[index].id,
                 order: setIndex,
                 type: set.type,
-                weight: set.weight,
                 reps: set.reps,
                 time: set.time,
                 distance: set.distance,
@@ -218,14 +208,9 @@ export const toRoutineDrafts = (details: RoutineDetails): RoutineExerciseDraft[]
         key: item.routineExercise.id,
         exerciseId: item.exercise.id,
         restTime: item.routineExercise.restTime,
-        repMin: item.routineExercise.repMin,
-        repMax: item.routineExercise.repMax,
-        rirMin: item.routineExercise.rirMin,
-        rirMax: item.routineExercise.rirMax,
         sets: item.sets.map((set) => ({
             key: set.id,
             type: set.type,
-            weight: set.weight,
             reps: set.reps,
             time: set.time,
             distance: set.distance,
@@ -262,15 +247,10 @@ const getWorkoutAsDrafts = async (workoutId: string): Promise<RoutineExerciseDra
         key: nanoid(),
         exerciseId: row.workoutExercise.exerciseId,
         restTime: null,
-        repMin: row.workoutExercise.repMin,
-        repMax: row.workoutExercise.repMax,
-        rirMin: row.workoutExercise.rirMin,
-        rirMax: row.workoutExercise.rirMax,
         sets: sortByOrder(sets.filter((s) => s.workoutExerciseId === row.workoutExercise.id)).map(
             (s) => ({
                 key: nanoid(),
                 type: s.type,
-                weight: s.weight,
                 reps: s.reps,
                 time: s.time,
                 distance: s.distance,
@@ -291,7 +271,7 @@ const getLatestCompletedWorkoutIdByName = async (name: string) => {
 
 /**
  * Replaces the routine's exercises and sets with those of the last completed workout that has
- * the same name. Rest times and rep ranges chosen per exercise are kept for exercises still in the routine.
+ * the same name. Rest times chosen per exercise are kept for exercises still in the routine.
  */
 export const updateRoutineFromLastWorkout = async (routineId: string): Promise<boolean> => {
     const details = await getRoutineDetails(routineId);
@@ -307,10 +287,6 @@ export const updateRoutineFromLastWorkout = async (routineId: string): Promise<b
         return {
             ...draft,
             restTime: previous?.restTime ?? null,
-            repMin: previous ? previous.repMin : draft.repMin,
-            repMax: previous ? previous.repMax : draft.repMax,
-            rirMin: previous ? previous.rirMin : draft.rirMin,
-            rirMax: previous ? previous.rirMax : draft.rirMax,
         };
     });
     await saveRoutine(routineId, details.routine.name, drafts);
@@ -378,9 +354,16 @@ export const startRoutine = async (routineId: string): Promise<string> => {
     const exerciseRows: (typeof workoutExercise.$inferInsert)[] = [];
     const setRows: (typeof exerciseSet.$inferInsert)[] = [];
 
+    const prescriptions = await getPrescriptions(
+        details.exercises.map((item) => item.exercise.id),
+        now,
+    );
+
     details.exercises.forEach((item, index) => {
         const groupId = nanoid();
         const workoutExerciseId = nanoid();
+        const tracks = item.exercise.tracking ?? [];
+        const prescription = prescriptions.get(item.exercise.id);
         groupRows.push({
             id: groupId,
             workoutId: newWorkout.id,
@@ -390,38 +373,54 @@ export const startRoutine = async (routineId: string): Promise<string> => {
             createdAt: now,
             updatedAt: now,
         });
+
+        // The routine decides how many sets (SPEC D13); without any, the engine's default.
+        const routineSets: (Pick<
+            RoutineSetSelect,
+            'type' | 'reps' | 'time' | 'distance'
+        > | null)[] =
+            item.sets.length > 0
+                ? item.sets
+                : prescription
+                  ? Array.from({ length: prescription.defaultSets }, () => ({
+                        type: 'working' as const,
+                        reps: null,
+                        time: null,
+                        distance: null,
+                    }))
+                  : [null];
+        const workingCount = routineSets.filter((set) => isWeightLockedType(set?.type)).length;
+
         exerciseRows.push({
             id: workoutExerciseId,
             workoutId: newWorkout.id,
             exerciseId: item.exercise.id,
             groupId,
             orderInGroup: 0,
-            repMin: item.routineExercise.repMin,
-            repMax: item.routineExercise.repMax,
-            rirMin: item.routineExercise.rirMin,
-            rirMax: item.routineExercise.rirMax,
+            ...(prescription ? prescriptionFields(prescription, workingCount) : {}),
             createdAt: now,
             updatedAt: now,
         });
-        const hasRange = item.routineExercise.repMin != null || item.routineExercise.repMax != null;
-        const sets = item.sets.length > 0 ? lockSetWeights(item.sets) : [null];
-        sets.forEach((set, setIndex) => {
-            const tracks = item.exercise.tracking ?? [];
+
+        routineSets.forEach((set, setIndex) => {
+            const type = set?.type ?? 'working';
+            const locked = isWeightLockedType(type);
             setRows.push({
                 id: nanoid(),
                 workoutExerciseId,
                 order: setIndex,
-                type: set?.type ?? 'working',
+                type,
                 round: setIndex,
-                weight: set ? set.weight : tracks.includes('weight') ? 0 : null,
+                // Engine-managed: the prescribed load, and reps left empty so the target shows.
+                // Without a prescription the exercise tracks no weight (classify() covers every weighted one).
+                weight: prescription ? prescribedSetWeight(prescription, type) : null,
                 weightUnits: item.exercise.weightUnits,
-                // With a rep range, working sets start empty so the range shows instead.
                 reps:
-                    set && hasRange && (set.type === 'working' || set.type === 'failure')
+                    prescription && locked
                         ? null
                         : set
                           ? set.reps
-                          : tracks.includes('reps') && !hasRange
+                          : tracks.includes('reps')
                             ? 0
                             : null,
                 time: set ? set.time : tracks.includes('time') ? 0 : null,

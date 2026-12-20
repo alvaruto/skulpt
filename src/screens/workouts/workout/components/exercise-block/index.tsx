@@ -12,6 +12,7 @@ import { Text } from '@/components/primitives/text';
 import { VStack } from '@/components/primitives/vstack';
 import { ExerciseNotes } from '@/components/layout/exercise-notes';
 import { SessionNote } from '@/components/layout/session-note';
+import { ProgressionReason } from '@/components/layout/progression-reason';
 import { PreviewMedia, PreviewThumbnail } from '@/components/layout/preview';
 import { ExerciseSelect, ExerciseSetSelect, WorkoutExerciseSelect } from '@/db/schema';
 import {
@@ -316,6 +317,10 @@ const ExerciseBlockComponent: FC<ExerciseBlockProps> = ({
                     <EllipsisVertical size={22} color={theme.colors.typography} />
                 </Pressable>
             </HStack>
+
+            {workoutDetails?.workout.status !== 'completed' && (
+                <ProgressionReason exercise={exercise} workoutExercise={workoutExercise} inList />
+            )}
 
             <HStack style={styles.chips}>
                 <Pressable onPress={handleRest}>
