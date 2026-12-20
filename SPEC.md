@@ -1,8 +1,9 @@
 # SPEC: RIR-Driven Progression Engine
 
-**Status:** Draft v0.6 · **Owner:** TBD · **Last updated:** 2026-12-20
+**Status:** Draft v0.7 · **Owner:** TBD · **Last updated:** 2026-12-20
 
 **Changelog**
+- v0.7: Implemented in the app (`src/progression/`). Decisions D12–D15: a blank RIR takes the target, the routine sets the number of sets, loads use a step grid with free typing (§7 rewritten), and state is replayed from history. D11 rewritten: routines no longer store weights, rep ranges or RIR. §5, §6.1, §6.6, §6.7 and §9 updated to match.
 - v0.6: Q11 answered (D11): routine rep and RIR fields are filled in from the engine. §3 says where an exercise's class comes from.
 - v0.5: Q7 and Q8 answered (D7, D8). Break reductions are now "whichever cuts more" of a percentage and a step count (§6.5, §6.5.2). No open questions left.
 - v0.4: Answered Q1–Q6, Q9, Q10 (see §13 decisions log). Removed double steps; `MISS_LIMIT` = 4 as an engine constant; state per exercise; scope is the current session only. Added §6.4.1 (coarse steps explained) and §6.5.1 (evidence for the break thresholds).
@@ -19,7 +20,7 @@ The progression engine produces the **prescription for the session the user is a
 **In scope (v1)**
 - Evaluate a logged session against its prescription, giving the outcome `PROGRESS | HOLD | MISS | NO_DATA`, or `NEEDS_CONFIRMATION` when the logged weight looks like a mistake.
 - Generate the next prescription with linear progression (fixed reps) or double progression (rep range).
-- Snap loads to weights the user's equipment can actually make.
+- Propose loads on a grid of the exercise's load step; the user can type any weight (§7, D14).
 - Deload after repeated misses, and reduce load after long breaks.
 - Let the user override any parameter, or the next prescription itself.
 - Explain every decision with a reason code and a readable sentence.
@@ -85,14 +86,13 @@ Exercises that don't track weight get no class (the engine has no load to progre
 | `rep_min`, `rep_max` | int | class | `rep_min == rep_max` means linear |
 | `target_rir` | int | 2 | RIR shown in the prescription |
 | `progress_rir` | int | 2 | The gate: min RIR across working sets must be ≥ this |
-| `load_step` | decimal kg | class | Snapped to equipment (§7) |
+| `load_step` | decimal | class | One step on the load grid (§7). Stored in thousandths of the exercise's unit; pound exercises default to twice the kg value in lb (2.5 kg → 5 lb). |
 | `rebase_confirm_pct` | decimal | 0.10 | A logged weight differing from the prescription by more than this needs user confirmation (§6.1) |
 | `landing_tolerance` | int | 1 | How many reps below `rep_min` a load jump may land and still be accepted |
 | `rep_overflow` | int | 5 | Maximum reps above `rep_max` while waiting out a coarse step |
 | `deload_pct` | decimal | 0.10 | Load reduction on deload |
 | `gap_days_minor` / `gap_pct_minor` / `gap_steps_minor` | int / decimal / int | 14 / 0.05 / 1 | Break-in-training reduction: whichever of the % and the steps cuts more (§6.5) |
 | `gap_days_major` / `gap_pct_major` / `gap_steps_major` | int / decimal / int | 28 / 0.10 / 2 | |
-| `equipment_id` | ref | — | Which load model to use (§7) |
 | `k_epley` | decimal | 30.0 | Fatigue-curve constant (§6.3). To be learned per user in v2 (§13 D10). |
 
 ### 4.1 Engine constants (not user settings)
@@ -107,17 +107,22 @@ These are fixed in the code. They are easy to change there, but the user never s
 ## 5. Data model
 
 ```text
-SetLog          { weight_kg, reps, rir: int|null }
-SessionLog      { exercise_id, date, sets: [SetLog] }
-Prescription    { exercise_id, load_kg, sets, rep_target, target_rir,
-                  reason_code, reason_text, flags: [Flag] }
-ExerciseState   { exercise_id, load_kg, rep_target, consecutive_misses,
-                  consecutive_holds, last_session_date }
+SetLog          { weight, reps, rir: int|null }
+SessionLog      { date, sets: [SetLog], prescribed_sets: int|null, rebase_confirmed }
+Prescription    { load, rep_target, target_rir, reason, flags: [Flag] }
+ExerciseState   { load, rep_target, consecutive_misses, consecutive_holds,
+                  last_session_date }
 ```
 
-**Warm-up sets are not logged.** They don't drive hypertrophy, and storing them would only clutter the history and the analytics. The UI offers no way to log a warm-up, and the data model has no field for one. If the app later suggests warm-up sets, they are shown only and never stored.
+**Only working sets reach the engine.** The app lets the user log warm-ups and drop sets, but the engine ignores them: a session is the exercise's completed `working` and `failure` sets, in order.
 
-**Storage:** keep loads as **integer grams** (or integer multiples of 0.125 kg). 1.25 is exact in binary floating point, but kg↔lb conversions and sums of plates are not, and `82.49999` will break equality checks and plate math.
+**State is replayed, not stored (D15).** `ExerciseState` is the result of applying §6.1–6.4 to every completed session of the exercise, oldest first. Editing or deleting a past workout therefore updates every later prescription, and imported history works as the starting point.
+
+**Where things live in the app:**
+- `exercise_progression`: the user's own settings for an exercise (§4); every field is nullable and null means "use the default".
+- `workout_exercise`: a snapshot of what the engine prescribed when the workout was created: `prescribed_sets` (the routine's number of working sets, the input the session is evaluated against), `prescribed_load`, `progression_reason`, `rebase_confirmed`, and the rep target and target RIR in `rep_min = rep_max` and `rir_min = rir_max`.
+
+**Storage:** loads are **integer thousandths of the exercise's unit** (grams for kg exercises). 1.25 is exact in binary floating point, but kg↔lb conversions are not, and `82.49999` would break equality checks. Sets logged in the other unit are converted to the exercise's unit before the engine sees them.
 
 ---
 
@@ -131,13 +136,13 @@ ExerciseState   { exercise_id, load_kg, rep_target, consecutive_misses,
    - `dev > rebase_confirm_pct`, in either direction: **the user must confirm before anything changes.** The engine returns `NEEDS_CONFIRMATION` and leaves the state untouched. A large difference is more likely a logging error (a stray warm-up, or 800 typed for 80) than a real change.
 
 #### Confirmation flow
-The engine is a pure function and cannot ask questions, so the UI owns the dialogue:
+The engine is a pure function and cannot ask questions, so the app asks **live, while the user logs**:
 
-1. The engine returns `NEEDS_CONFIRMATION` with `w_log` and the prescribed load.
-2. The UI asks, for example: *"You logged 40 kg, but the plan was 80 kg. Use 40 kg as your new working weight?"*
-3. **Confirm:** the UI calls the engine again with `rebase_confirmed = true`. The engine rebases, flags `REBASED`, and evaluates normally.
-4. **Reject:** the user corrects or deletes the wrong set, and the UI calls the engine again with the corrected log.
-5. **Until one of these happens**, the next prescription is the unchanged previous one, and the session is not counted as progress, hold or miss.
+1. When a working set is completed with a weight more than `rebase_confirm_pct` away from the prescribed load, the app asks: *"You logged 40 kg, but the plan was 80 kg. Continue from 40 kg?"*
+2. **Yes:** `rebase_confirmed` is set on the workout exercise and the set is completed. On replay, the engine rebases, flags `REBASED`, and evaluates normally.
+3. **No:** the set stays unchecked so the user can fix the weight.
+4. **Sessions the engine didn't prescribe** (no `prescribed_load`: workouts from before the engine, imports, the first session of an exercise) count as confirmed, since there was no plan to deviate from.
+5. **Sets completed from the watch or a notification** can't ask. If their weight is far from the plan, the session stays unconfirmed and the engine skips it (`NEEDS_CONFIRMATION`): the next prescription is the unchanged previous one, and the session counts as neither progress, hold nor miss.
 
 ### 6.2 Session evaluation, giving the outcome
 
@@ -147,7 +152,7 @@ Let `W` be the working sets, `T` the rep target, and `G` the `progress_rir` gate
 |---|---|---|
 | 1 | `len(W) < sets` | `NO_DATA` (session incomplete; state unchanged, not counted as a miss) |
 | 2 | any `set.reps < T` | `MISS` |
-| 3 | any `set.rir is null` | `HOLD` (reason: "log RIR to unlock progression") |
+| 3 | any `set.rir is null` | `HOLD` (reason: "log RIR to unlock progression"). Rare in the app: a set completed without a RIR is saved with the target RIR (D12). |
 | 4 | `min(set.rir) ≥ G` | `PROGRESS` |
 | 5 | otherwise | `HOLD` |
 
@@ -275,33 +280,25 @@ The RIR feedback makes the engine self-correcting in the "too light" direction, 
 - **It fits design principle 5.** The rule never errs towards "too heavy".
 
 ### 6.6 Manual overrides
-- Changing any config field takes effect from the next evaluation.
-- Editing the next prescription directly writes it to `ExerciseState`, flags `USER_OVERRIDE`, and resets the counters.
-- The engine never overwrites a pending user override.
+- **Settings:** any §4 field can be changed on the exercise screen (stored in `exercise_progression`). It takes effect from the next prescription. If the rep range changes, the rep target is brought back inside `[rep_min, rep_max + rep_overflow]`.
+- **The prescription itself:** during a workout, the prescribed weight and reps are pre-filled and stay editable. What the user actually logs is what the engine builds on: a small change rebases silently, a large one is confirmed first (§6.1). There is no separate override state.
 
 ### 6.7 Cold start (no history)
-1. The user enters a starting load. **Or** they log one test set (any reps, with RIR), and the engine computes the load for `rep_min` at `target_rir` using §6.3, rounded down.
-2. `T = rep_min`.
+1. With no history, the prescription has no load and `T = rep_min`. The user picks a weight.
+2. The first logged session sets the load to its lowest weight, with `T = rep_min`, and is then evaluated normally.
 
 ---
 
-## 7. Equipment and achievable loads
+## 7. Achievable loads (step grid, D14)
 
-Each equipment profile produces a sorted set of achievable loads.
+v1 has no equipment profiles. The engine proposes loads on a grid of whole `load_step`s, and the user can always type any weight instead; the log is the source of truth (§6.1).
 
-| Type | How loads are generated |
-|---|---|
-| `barbell` | `bar + 2 × Σ(any subset of the available plate pairs)` |
-| `dumbbell` | explicit list (e.g. 2, 4, 6, 8, 10, 12.5 …), per hand |
-| `machine_stack` | explicit stack list plus optional add-on weights |
-| `bodyweight_plus` | 0 plus belt or vest loads |
+Functions (all in thousandths of the exercise's unit):
+- `next_load(w, step) = w + step`.
+- `round_down_from(w, x, step)`: the heaviest of `w, w − step, w − 2·step, …` that is ≤ `x`, never below 0. The grid is anchored at the current load, so a user at 8 kg with 1.25 kg steps is offered 6.75 or 5.5, never 6.25.
+- `step_down(w, n, step) = max(0, w − n·step)`.
 
-Functions:
-- `next_load(w, step)`: the smallest achievable load ≥ `w + step` (with a tolerance ε). If none exists, return `w` and flag `MAX_LOAD`.
-- `round_down(x)`: the largest achievable load ≤ `x`.
-- `step_down(w, n)`: the achievable load `n` positions below `w` in the sorted list (or the lightest load, if there aren't `n` below it).
-
-> A 1.25 kg step on a barbell needs 0.625 kg plates. With a standard 1.25 kg smallest plate, the smallest barbell step is 2.5 kg. The engine must never prescribe a load the user can't build.
+> The defaults (2.5 kg for compounds and secondary exercises, 1.25 kg for small isolation) suit a barbell with 1.25 kg plates and most machines. Where they don't, the user changes `load_step` for that exercise, or types the weight they actually used. Equipment profiles (plate sets, dumbbell lists, machine stacks) may come later.
 
 ---
 
@@ -334,12 +331,16 @@ Every prescription carries a `reason_code` and a template sentence:
 | Same exercise in two different workouts | They share one state. The engine has no notion of workouts (§13 D6). |
 | Exercise swapped mid-block | A new exercise gets a cold start; no state is transferred |
 | RIR "5+" | Stored as 5. The load still goes up by only one step (§13 D4). |
-| Equipment at its maximum load | Flag `MAX_LOAD`, then progress through reps up to the overflow limit |
-| Units | Stored in grams; lb is display only, with snapping done in the display unit's plate set |
+| Units | Each exercise has a unit (kg or lb); loads are in thousandths of it, and sets logged in the other unit are converted |
+| Warm-ups and drop sets | Logged by the app, ignored by the engine |
+| Set completed from the watch with a far-off weight | Can't ask, so the session stays unconfirmed and is skipped (§6.1) |
+| Past workout edited or deleted | Later prescriptions follow, since state is replayed (D15) |
 
 ---
 
 ## 10. Reference pseudocode (Python)
+
+The original sketch, kept for reference. The implementation is `src/progression/` (TypeScript): `step.ts` is `next_prescription`, with loads on the step grid of §7 instead of `equip`, and `replay.ts` folds it over the history (D15).
 
 ```python
 import math
@@ -458,7 +459,11 @@ None at the moment. Question numbers are kept stable: an answered question moves
 | D8 | Break reductions take **whichever cuts more**: 14–27 days max(5 %, 1 step), 28+ days max(10 %, 2 steps). Thresholds 14 / 28 days. | Cutting too much is the cheaper mistake, because RIR feedback wins it back in a few sessions. The 28-day threshold follows the detraining literature (§6.5.1, §6.5.2). |
 | D9 | No larger steps for beginners on lower-body compounds; standard steps for everyone. | Beginners progress fast anyway; spending a few sessions learning the movement beats risking injury. |
 | D10 | Learning `k_epley` per user and exercise from logged sets (least squares on reps vs load at known RIR) is planned for **v2**. | Epley's constant varies between people and exercises. |
-| D11 | The `rep_min/rep_max/rir_min/rir_max` fields on `routine_exercise` and `workout_exercise` are **filled in from the engine**, for display; the user doesn't edit them there. The exercise's settings (§4, `exercise_progression`) are the only place a rep range or RIR target is set. Follow-ups for the engine work: the routine editor stops editing these fields (it can link to the exercise's settings instead), and the TrueLift import must decide what to do with the ranges it brings. | One source of truth per exercise, as D6 requires. A routine-level range could disagree with the exercise's own progression state. |
-| — | Warm-up sets are never logged. | They don't drive hypertrophy and only clutter the data (v0.2). |
+| D11 | **Routines store no weights, rep ranges or RIR targets**; those columns are removed. The rep range and target RIR come from the exercise's class or its own settings (§3, §4). When a workout is created from a routine, a repeat or a hand-added exercise, the engine fills the workout exercise (`rep_min = rep_max = T`, `rir_min = rir_max = target_rir`) and the working sets' weight, and keeps a snapshot of the prescription. The TrueLift import keeps only the planned number of sets. | One source of truth per exercise, as D6 requires. The existing workout screens read the workout exercise, so they show the prescription without changes. |
+| D12 | **A set completed without a RIR is saved with the target RIR**, and the engine treats it as real. | Faster logging, kept from the app's existing behaviour. Trade-off: checking every set without typing means "target reached", so the load moves up whenever all reps are hit. Type the real RIR when a set was harder. |
+| D13 | **The routine decides how many sets.** Its number of working sets is the engine's `sets` for that session (`prescribed_sets`). A hand-added exercise uses last session's count, else the class default. | Set count is a planning choice, which belongs to the plan (D6 scope). |
+| D14 | **Loads use a step grid, and any weight can be typed** (§7). No equipment profiles in v1. | Simple and right for most barbells and machines. The log is the source of truth, so a weight the grid can't propose is still handled. |
+| D15 | **State is replayed from history**, not stored. Sessions the engine didn't prescribe count as confirmed. | Edits to past workouts and imported history are handled for free, and there is no stored state to drift out of sync. Cost: one query and a loop over the exercise's sessions. |
+| — | Warm-up sets don't count. (v0.2 said they were never logged; the app does log them, and the engine ignores them, v0.7.) | They don't drive hypertrophy. |
 | — | RIR calibration (AMRAP checks) is out of scope for the engine. | Separate responsibility; the engine may later accept its result (v0.2). |
 | — | A logged weight more than 10 % from the prescription needs user confirmation before the engine rebases. | Large differences are more likely logging errors (v0.3). |
