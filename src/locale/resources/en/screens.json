@@ -773,6 +773,28 @@
             "message": "You logged {{logged}} {{unit}}, but the plan was {{planned}} {{unit}}. Continue from {{logged}} {{unit}}?",
             "yes": "Yes, use {{logged}} {{unit}}",
             "no": "No, fix it"
+        },
+        "card": {
+            "next": "Next session",
+            "prescription": "{{load}} {{unit}} × {{reps}} · RIR {{rir}}",
+            "prescriptionNoLoad": "{{reps}} reps · RIR {{rir}}, pick your weight",
+            "class": "Exercise type ({{source}})",
+            "source": {
+                "auto": "auto",
+                "curated": "list",
+                "user": "chosen"
+            },
+            "classes": {
+                "compound": "Compound",
+                "secondary": "Secondary",
+                "isolation_small": "Isolation"
+            },
+            "repMin": "Minimum reps",
+            "repMax": "Maximum reps",
+            "targetRir": "Target RIR",
+            "progressRir": "RIR to progress",
+            "loadStep": "Load step",
+            "reset": "Back to the defaults"
         }
     }
 }

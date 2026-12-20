@@ -6,7 +6,16 @@ import { useTranslation } from 'react-i18next';
 import { Box } from '@/components/primitives/box';
 import { ScrollView } from '@/components/primitives/scrollview';
 import { useExercise, useExerciseHistory } from '@/hooks/use-exercises';
-import { Header, History, Guide, Tabs, Statistics, Progress, hasProgress } from './components';
+import {
+    Header,
+    History,
+    Guide,
+    Tabs,
+    Statistics,
+    Progress,
+    Progression,
+    hasProgress,
+} from './components';
 import { LoadingState } from '../exercises/components/loading';
 import { EmptyState } from '../exercises/components/empty';
 import { useAnalytics } from '@/hooks/use-analytics';
@@ -81,6 +90,7 @@ const ExerciseScreen: FC = () => {
             <ScrollView contentContainerStyle={styles.content}>
                 <Header exercise={exercise} />
                 <Tabs tabs={tabs} activeIndex={activeTab} onTabChange={handleTabChange} />
+                {activeKey === 'progress' && <Progression exercise={exercise} />}
                 {activeKey === 'progress' && (
                     <Progress history={history || []} exercise={exercise} />
                 )}

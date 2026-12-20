@@ -65,5 +65,8 @@ export const COMMON_DEFAULTS: Omit<ProgressionConfig, 'exerciseClass' | keyof Cl
     kEpley: 30,
 };
 
+/** Highest RIR a setting can take (SPEC §2: RIR is 0–5, "5+" stored as 5). */
+export const MAX_RIR_SETTING = 5;
+
 /** Engine constants (SPEC §4.1): not user settings. */
 export const MISS_LIMIT = 4;

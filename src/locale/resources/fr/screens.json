@@ -773,6 +773,28 @@
             "message": "Tu as noté {{logged}} {{unit}}, le plan était {{planned}} {{unit}}. Repartir de {{logged}} {{unit}} pour la suite ?",
             "yes": "Oui, utiliser {{logged}} {{unit}}",
             "no": "Non, corriger"
+        },
+        "card": {
+            "next": "Prochaine séance",
+            "prescription": "{{load}} {{unit}} × {{reps}} · RIR {{rir}}",
+            "prescriptionNoLoad": "{{reps}} reps · RIR {{rir}}, choisis ta charge",
+            "class": "Type d'exercice ({{source}})",
+            "source": {
+                "auto": "auto",
+                "curated": "liste",
+                "user": "choisi"
+            },
+            "classes": {
+                "compound": "Polyarticulaire",
+                "secondary": "Secondaire",
+                "isolation_small": "Isolation"
+            },
+            "repMin": "Reps minimum",
+            "repMax": "Reps maximum",
+            "targetRir": "RIR cible",
+            "progressRir": "RIR pour progresser",
+            "loadStep": "Pas de charge",
+            "reset": "Revenir aux valeurs par défaut"
         }
     }
 }
