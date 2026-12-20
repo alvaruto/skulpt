@@ -1,10 +1,14 @@
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 
 import { db } from '@/db';
 import { exercise, type ExerciseSelect } from '@/db/schema/exercise';
 import type { ExerciseProgressionSelect } from '@/db/schema/progression';
-import type { WorkoutExerciseInsert, WorkoutExerciseSelect } from '@/db/schema/workout';
-import { getExerciseProgressions } from '@/crud/progression';
+import {
+    workoutExercise as workoutExerciseTable,
+    type WorkoutExerciseInsert,
+    type WorkoutExerciseSelect,
+} from '@/db/schema/workout';
+import { getExerciseProgression, getExerciseProgressions } from '@/crud/progression';
 import {
     getProgressionHistoryRows,
     toSessionLogs,
@@ -154,4 +158,36 @@ export const needsRebaseConfirmation = (
     const plannedMilli = toMilli(planned);
     if (plannedMilli === 0) return toMilli(weight) !== 0;
     return Math.abs(toMilli(weight) - plannedMilli) / plannedMilli > rebaseConfirmPct;
+};
+
+export interface RebaseQuestion {
+    logged: number;
+    planned: number;
+    unit: 'kg' | 'lb';
+}
+
+/**
+ * Before a working set is completed: should the user confirm its weight as the new working
+ * weight (SPEC §6.1)? Reads the workout exercise fresh, so a confirmation just given counts.
+ */
+export const getRebaseQuestion = async (
+    workoutExerciseId: string,
+    exercise: ProgressionExercise,
+    setType: string | null | undefined,
+    weight: number | null | undefined,
+): Promise<RebaseQuestion | null> => {
+    if (weight == null || !isWeightLockedType(setType ?? 'working')) return null;
+    const [row] = await db
+        .select({
+            prescribedLoad: workoutExerciseTable.prescribedLoad,
+            rebaseConfirmed: workoutExerciseTable.rebaseConfirmed,
+        })
+        .from(workoutExerciseTable)
+        .where(eq(workoutExerciseTable.id, workoutExerciseId))
+        .limit(1);
+    if (!row || row.prescribedLoad == null || row.rebaseConfirmed) return null;
+
+    const config = resolveProgressionConfig(exercise, await getExerciseProgression(exercise.id));
+    if (!config || !needsRebaseConfirmation(weight, row, config.rebaseConfirmPct)) return null;
+    return { logged: weight, planned: row.prescribedLoad, unit: exercise.weightUnits ?? 'kg' };
 };

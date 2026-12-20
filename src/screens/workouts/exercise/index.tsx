@@ -39,6 +39,7 @@ import { useTranslation } from 'react-i18next';
 import { ExerciseNotes } from '@/components/layout/exercise-notes';
 import { SessionNote } from '@/components/layout/session-note';
 import { ProgressionReason } from '@/components/layout/progression-reason';
+import { useConfirmRebase } from '@/hooks/use-progression';
 import { Keypad, KEYPAD_HEIGHT } from '@/components/overlays/keypad';
 import {
     KeypadTarget,
@@ -180,6 +181,7 @@ const WorkoutExerciseScreen: FC = () => {
 
     const { mutateAsync: updateSet } = useUpdateExerciseSet();
     const { mutateAsync: completeSet } = useCompleteExerciseSet();
+    const confirmRebase = useConfirmRebase();
     const { mutate: uncompleteSet } = useUncompleteExerciseSet();
     const { t } = useTranslation(['screens']);
     const keypadTarget = useKeypadStore((s) => s.target);
@@ -337,6 +339,15 @@ const WorkoutExerciseScreen: FC = () => {
                 ),
             });
 
+            // A weight far from the plan is confirmed first (SPEC §6.1); "no" leaves it unchecked.
+            const proceed = await confirmRebase({
+                workoutExerciseId: exerciseInfo.workoutExercise.id,
+                exercise: exerciseInfo.exercise,
+                setType: set.type,
+                weight: updates.weight ?? set.weight,
+            });
+            if (!proceed) return;
+
             // Completing the next set during a rest ends that rest now.
             if (runningWorkoutRestingSet && runningWorkoutRestingSet.id !== setId) {
                 await finalizeRestNow(runningWorkoutRestingSet, updateSet);
@@ -372,6 +383,7 @@ const WorkoutExerciseScreen: FC = () => {
             updateSet,
             completeSet,
             workoutExerciseId,
+            confirmRebase,
         ],
     );
 

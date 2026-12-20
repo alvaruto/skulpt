@@ -31,6 +31,7 @@ import { getOrderedExercisesFromDetails } from '@/helpers/workouts';
 import { getExecutionOrderSets } from '@/helpers/execution-order';
 import { startNextSetOrExercise } from '@/services/set-transitions';
 import { useRunningWorkoutStatic } from '@/hooks/use-running-workout';
+import { useConfirmRebase } from '@/hooks/use-progression';
 import { addWorkoutExerciseSet } from '../../helpers/add-set';
 import { resolveRestTime } from '@/stores/rest-settings';
 
@@ -116,6 +117,7 @@ export const Actions: FC<ActionsProps> = ({
 
     const { mutateAsync: createSet } = useCreateExerciseSet();
     const { mutateAsync: completeSet } = useCompleteExerciseSet();
+    const confirmRebase = useConfirmRebase();
     const { mutateAsync: updateSet } = useUpdateExerciseSet();
 
     const orderedExercises = useMemo(
@@ -258,6 +260,19 @@ export const Actions: FC<ActionsProps> = ({
                             completionUpdates = { time: remainingSec };
                         }
 
+                        // A weight far from the plan is confirmed first (SPEC §6.1).
+                        if (
+                            currentExercise &&
+                            !(await confirmRebase({
+                                workoutExerciseId,
+                                exercise: currentExercise,
+                                setType: workoutInfo.currentSet.type,
+                                weight: workoutInfo.currentSet.weight,
+                            }))
+                        ) {
+                            return;
+                        }
+
                         await completeSet({
                             id: workoutInfo.currentSet.id,
                             workoutId: workoutDetails.workout.id,
@@ -376,9 +391,10 @@ export const Actions: FC<ActionsProps> = ({
         startWorkout,
         completeSet,
         updateSet,
-        currentExercise?.timeOptions,
+        currentExercise,
         isMainActionPending,
         workoutDetails,
+        confirmRebase,
     ]);
 
     const mainIcon = useMemo(() => {

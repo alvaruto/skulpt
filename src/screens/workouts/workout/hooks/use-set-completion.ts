@@ -15,6 +15,7 @@ import { getCompletionUpdates } from '@/helpers/set-entry';
 import { finalizeRestNow, startNextSetOrExercise } from '@/services/set-transitions';
 import { resolveRestTime } from '@/stores/rest-settings';
 import { useKeypadStore, type KeypadTarget } from '@/stores/keypad';
+import { useConfirmRebase } from '@/hooks/use-progression';
 
 type WorkoutDetails = ReturnType<typeof useWorkoutWithDetails>['data'];
 
@@ -31,6 +32,7 @@ export const useSetCompletion = (workoutDetails: WorkoutDetails) => {
     const { mutateAsync: completeSet } = useCompleteExerciseSet();
     const { mutate: uncompleteSet } = useUncompleteExerciseSet();
     const { runningWorkoutActiveSet, runningWorkoutRestingSet } = useRunningWorkoutTicker();
+    const confirmRebase = useConfirmRebase();
 
     const canCompleteSet = useCallback(
         (setId: string) => {
@@ -73,6 +75,15 @@ export const useSetCompletion = (workoutDetails: WorkoutDetails) => {
                     info.workoutExercise.repMax,
                 ),
             });
+
+            // A weight far from the plan is confirmed first (SPEC §6.1); "no" leaves it unchecked.
+            const proceed = await confirmRebase({
+                workoutExerciseId: info.workoutExercise.id,
+                exercise: info.exercise,
+                setType: set.type,
+                weight: updates.weight ?? set.weight,
+            });
+            if (!proceed) return;
 
             // Checking a set during a rest ends that rest now.
             if (runningWorkoutRestingSet && runningWorkoutRestingSet.id !== setId) {
@@ -118,6 +129,7 @@ export const useSetCompletion = (workoutDetails: WorkoutDetails) => {
             runningWorkoutRestingSet,
             updateSet,
             completeSet,
+            confirmRebase,
         ],
     );
 
