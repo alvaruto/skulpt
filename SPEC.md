@@ -1,8 +1,9 @@
 # SPEC: RIR-Driven Progression Engine
 
-**Status:** Draft v0.7 · **Owner:** TBD · **Last updated:** 2026-12-20
+**Status:** Draft v0.7.1 · **Owner:** TBD · **Last updated:** 2026-12-21
 
 **Changelog**
+- v0.7.1: §5 now has a table of where each prescription value comes from (rep range from the exercise, sets from the routine, rep target from the replayed state).
 - v0.7: Implemented in the app (`src/progression/`). Decisions D12–D15: a blank RIR takes the target, the routine sets the number of sets, loads use a step grid with free typing (§7 rewritten), and state is replayed from history. D11 rewritten: routines no longer store weights, rep ranges or RIR. §5, §6.1, §6.6, §6.7 and §9 updated to match.
 - v0.6: Q11 answered (D11): routine rep and RIR fields are filled in from the engine. §3 says where an exercise's class comes from.
 - v0.5: Q7 and Q8 answered (D7, D8). Break reductions are now "whichever cuts more" of a percentage and a step count (§6.5, §6.5.2). No open questions left.
@@ -117,6 +118,16 @@ ExerciseState   { load, rep_target, consecutive_misses, consecutive_holds,
 **Only working sets reach the engine.** The app lets the user log warm-ups and drop sets, but the engine ignores them: a session is the exercise's completed `working` and `failure` sets, in order.
 
 **State is replayed, not stored (D15).** `ExerciseState` is the result of applying §6.1–6.4 to every completed session of the exercise, oldest first. Editing or deleting a past workout therefore updates every later prescription, and imported history works as the starting point.
+
+**Where each prescription value comes from:**
+
+| Value | Source |
+|---|---|
+| Rep range `[rep_min, rep_max]`, target RIR, gate, load step | The exercise: its own settings in `exercise_progression`, else its class defaults (§3, §4). Never the routine (D11). |
+| Number of sets | The routine (`prescribed_sets`, D13). |
+| Rep target `T` and load | `ExerciseState`, replayed from the exercise's history. `T` starts at `rep_min` (§6.7) and only the rules of §6.4 move it; a changed range clamps it back (§6.6). |
+
+When a workout is created, the current `T` and load are copied into `workout_exercise` as a snapshot (`rep_min = rep_max = T`). That snapshot is what the workout screen shows; the engine itself never reads reps from a routine.
 
 **Where things live in the app:**
 - `exercise_progression`: the user's own settings for an exercise (§4); every field is nullable and null means "use the default".
