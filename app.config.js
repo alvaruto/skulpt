@@ -267,6 +267,7 @@ module.exports = {
                 organization: process.env.APP_SENTRY_ORGANIZATION || '',
             },
         ],
+        './plugins/with-release-signing',
     ],
     runtimeVersion: {
         policy: 'appVersion',

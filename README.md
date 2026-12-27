@@ -10,12 +10,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/alexistrihine-pixel/skulpt-body/releases/latest/download/skulpt.apk"><img src="https://img.shields.io/badge/Download_APK-Android-b49cff?style=for-the-badge&logo=android&logoColor=black&labelColor=b49cff" alt="Download APK (Android)" height="48" /></a>
+  <a href="https://github.com/alvaruto/skulpt/releases/latest/download/skulpt.apk"><img src="https://img.shields.io/badge/Download_APK-Android-b49cff?style=for-the-badge&logo=android&logoColor=black&labelColor=b49cff" alt="Download APK (Android)" height="48" /></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/alexistrihine-pixel/skulpt-body/releases/latest"><img src="https://img.shields.io/github/v/release/alexistrihine-pixel/skulpt-body?label=derni%C3%A8re%20version&color=6035e6" alt="Dernière version" /></a>
-  &nbsp;
   <a href="./LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0-22c55e" alt="Licence GPL-3.0" /></a>
 </p>
 
@@ -70,13 +68,47 @@ bun run android
 
 Before committing, run `bun run verify` (lint, type check and tests).
 
+## Build a release APK
+
+A release APK has the JS bundled in (no dev server), installs as `app.skulpt.body` next to the dev app, and is signed with the project's upload key, so each new APK installs over the previous one and keeps the data.
+
+**One-time setup: the upload key.** Create it outside the repo (`keytool` comes with JDK 17):
+
+```sh
+mkdir -p ~/.skulpt-release && chmod 700 ~/.skulpt-release
+keytool -genkeypair -keystore ~/.skulpt-release/skulpt-release.jks -storetype PKCS12 \
+  -alias skulpt-upload -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Skulpt Body"
+```
+
+Then write the passwords to `~/.skulpt-release/signing.env`:
+
+```sh
+export ORG_GRADLE_PROJECT_SKULPT_UPLOAD_STORE_FILE="$HOME/.skulpt-release/skulpt-release.jks"
+export ORG_GRADLE_PROJECT_SKULPT_UPLOAD_STORE_PASSWORD="..."
+export ORG_GRADLE_PROJECT_SKULPT_UPLOAD_KEY_ALIAS="skulpt-upload"
+export ORG_GRADLE_PROJECT_SKULPT_UPLOAD_KEY_PASSWORD="..."
+```
+
+> **Back up both files** (in a password manager, for example). If the key is lost, no new APK can update the installed app: you would have to uninstall it, which deletes its data.
+
+**Build:**
+
+```sh
+bun run build:apk
+adb install -r dist/skulpt.apk   # optional: install it on the connected phone or emulator
+```
+
+The APK lands in `dist/skulpt.apk` (arm64 only, which covers every recent phone). The version name is the latest `vX.Y` tag and the version code is the commit count, so it always goes up. When done, the script regenerates `android/` for the dev app, so `bun run android` works as before.
+
+**From GitHub:** push a tag (`git tag v1.2 && git push origin v1.2`). The [Release APK workflow](./.github/workflows/release-apk.yml) builds the APK and attaches it to a GitHub Release. **Actions › Release APK › Run workflow** builds one without a Release. It needs these repository secrets (Settings › Secrets and variables › Actions): `ANDROID_KEYSTORE_BASE64` (output of `base64 -i ~/.skulpt-release/skulpt-release.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
+
 ## Installer
 
-1. Sur ton téléphone Android, touche **Download APK** ci-dessus.
+1. Sur ton téléphone Android, connecte-toi à github.com dans le navigateur (le dépôt est privé : le lien ne marche qu'avec un compte qui y a accès), puis touche **Download APK** ci-dessus.
 2. Ouvre le fichier téléchargé et autorise l'installation d'applis inconnues si Android le demande. Si Play Protect propose d'analyser l'appli, choisis « Ne pas envoyer » puis « Installer quand même ».
 3. C'est prêt. Pour mettre à jour, refais la même chose : la nouvelle version s'installe par-dessus et garde tes séances.
 
-Le détail de chaque version est dans les [Releases](https://github.com/alexistrihine-pixel/skulpt-body/releases).
+Le détail de chaque version est dans les [Releases](https://github.com/alvaruto/skulpt/releases).
 
 ## Fonctionnalités
 

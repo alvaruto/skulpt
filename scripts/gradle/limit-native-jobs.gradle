@@ -1,0 +1,19 @@
+// Gradle init script used by scripts/build-apk.sh (`-I`).
+//
+// The C++ parts of React Native, Hermes and other libraries are built by CMake + Ninja, and
+// Ninja starts one clang per CPU core for *each* Gradle worker, whatever --max-workers says.
+// On an 8 GB Mac that fills RAM and the system spends its time swapping.
+// CMake job pools cap how many compile and link jobs Ninja runs at once in every native module.
+def compileJobs = System.getenv('NATIVE_COMPILE_JOBS') ?: '2'
+
+allprojects {
+    ['com.android.application', 'com.android.library'].each { pluginId ->
+        plugins.withId(pluginId) {
+            android.defaultConfig.externalNativeBuild.cmake.arguments(
+                "-DCMAKE_JOB_POOLS=compile=${compileJobs};link=1",
+                '-DCMAKE_JOB_POOL_COMPILE=compile',
+                '-DCMAKE_JOB_POOL_LINK=link',
+            )
+        }
+    }
+}
