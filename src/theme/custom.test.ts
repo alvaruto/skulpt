@@ -1,3 +1,5 @@
+import { describe, expect, it } from '@jest/globals';
+
 import { hexToHsl, hslToHex, normalizeHex } from './color';
 import { buildCustomPalette, defaultCustomColors, sanitizeCustomColors } from './custom';
 
