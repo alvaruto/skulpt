@@ -18,6 +18,11 @@ if [ -z "${ORG_GRADLE_PROJECT_SKULPT_UPLOAD_STORE_FILE:-}" ]; then
     source "$SIGNING_ENV"
 fi
 
+# A fresh clone (as in CI) only has the exercise images encrypted.
+if [ ! -d assets/exercises ]; then
+    bash scripts/exercise-images.sh unpack
+fi
+
 # Release identity. Variables already set win over .env.local, which stays on development.
 latest_tag="$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)"
 export APP_VARIANT=production

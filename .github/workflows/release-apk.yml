@@ -71,6 +71,8 @@ jobs:
                   ORG_GRADLE_PROJECT_SKULPT_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
                   ORG_GRADLE_PROJECT_SKULPT_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
                   ORG_GRADLE_PROJECT_SKULPT_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+                  # Decrypts the exercise images (scripts/exercise-images.sh).
+                  SKULPT_IMAGES_PASSPHRASE: ${{ secrets.SKULPT_IMAGES_PASSPHRASE }}
               run: bash ./scripts/build-apk.sh
 
             - name: Upload APK to the run

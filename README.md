@@ -87,7 +87,10 @@ export ORG_GRADLE_PROJECT_SKULPT_UPLOAD_STORE_FILE="$HOME/.skulpt-release/skulpt
 export ORG_GRADLE_PROJECT_SKULPT_UPLOAD_STORE_PASSWORD="..."
 export ORG_GRADLE_PROJECT_SKULPT_UPLOAD_KEY_ALIAS="skulpt-upload"
 export ORG_GRADLE_PROJECT_SKULPT_UPLOAD_KEY_PASSWORD="..."
+export SKULPT_IMAGES_PASSPHRASE="..."   # any long random string
 ```
+
+The exercise images may not be redistributed (see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)), so git only holds them encrypted with `SKULPT_IMAGES_PASSPHRASE`, in `assets/exercises.tar.gz.enc`. After the images in `assets/exercises/` change, run `bash scripts/exercise-images.sh pack` and commit the `.enc` file. On a fresh clone, `bash scripts/exercise-images.sh unpack` (or `bun run build:apk`) restores them.
 
 > **Back up both files** (in a password manager, for example). If the key is lost, no new APK can update the installed app: you would have to uninstall it, which deletes its data.
 
@@ -100,7 +103,7 @@ adb install -r dist/skulpt.apk   # optional: install it on the connected phone o
 
 The APK lands in `dist/skulpt.apk` (arm64 only, which covers every recent phone). The version name is the latest `vX.Y` tag and the version code is the commit count, so it always goes up. When done, the script regenerates `android/` for the dev app, so `bun run android` works as before.
 
-**From GitHub:** push a tag (`git tag v1.2 && git push origin v1.2`). The [Release APK workflow](./.github/workflows/release-apk.yml) builds the APK and attaches it to a GitHub Release. **Actions › Release APK › Run workflow** builds one without a Release. It needs these repository secrets (Settings › Secrets and variables › Actions): `ANDROID_KEYSTORE_BASE64` (output of `base64 -i ~/.skulpt-release/skulpt-release.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
+**From GitHub:** push a tag (`git tag v1.2 && git push origin v1.2`). The [Release APK workflow](./.github/workflows/release-apk.yml) builds the APK and attaches it to a GitHub Release. **Actions › Release APK › Run workflow** builds one without a Release. It needs these repository secrets (Settings › Secrets and variables › Actions): `ANDROID_KEYSTORE_BASE64` (output of `base64 -i ~/.skulpt-release/skulpt-release.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` and `SKULPT_IMAGES_PASSPHRASE` (the values from `signing.env`).
 
 ## Installer
 
