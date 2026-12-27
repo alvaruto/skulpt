@@ -48,7 +48,7 @@ jobs:
 
             - name: Install Android SDK packages
               run: >
-                  "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install
+                  yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install
                   "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
                   > /dev/null
 
