@@ -4,7 +4,8 @@ module.exports = {
     owner: 'skulpt',
     slug: 'skulpt',
     orientation: 'portrait',
-    scheme: 'skulpt',
+    // Not 'skulpt': the original app registers that one, and both are often installed side by side.
+    scheme: 'skulptbody',
     userInterfaceStyle: 'automatic',
     newArchEnabled: true,
     experiments: {
